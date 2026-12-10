@@ -42,7 +42,7 @@ if (!all(gates)) stop("Model failed its test: ", paste(names(gates)[!gates], col
 
 # 3. Score past seasons with a model that never saw them, and this season with all three.
 score <- function(s, model) {
-  f <- feats[[s]]
+  f <- copy(feats[[s]]) # feats is still needed as training data
   f[, xg := predict_xg(model, f)]
   saveRDS(f, file.path("data/processed", paste0("shots_xg_", s, ".rds")), compress = "xz")
   cat(sprintf("%s: %d shots scored, %d without xG, xG/goals %.3f\n", s, f[, sum(!is.na(xg))], f[, sum(is.na(xg))],
