@@ -31,3 +31,12 @@ prescout <- build_prescout(current, ratings, luck)
 write_result("prescout", prescout, through)
 cat("\nPre-scouts:", length(prescout$opponents), "opponents. Next:", unlist(prescout$next_opponent), "\n")
 print(prescout$opponents[[prescout$next_opponent$team]], digits = 3)
+
+goalies <- build_goalies(current, past, luck)
+write_result("goalies", goalies, through)
+cat("\nChicago goalies (every game matches the NHL game log)\n")
+for (g in goalies$goalies) {
+  cat(sprintf("%s: %d-%d-%d, %d starts, GSAx/60 %.2f, rank %s, rebounds per save %.3f (league %.3f)\n", g$name, g$wins, g$losses,
+              g$overtime_losses, g$starts, g$gsax60, paste(g$rank, ""), g$rebounds$rate, goalies$league_rebound_rate))
+  print(g$situations, digits = 3)
+}
