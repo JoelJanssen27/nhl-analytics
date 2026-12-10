@@ -26,3 +26,8 @@ print(luck$teams[c(1:5, (.N - 4):.N), .(team, diff_for, diff_against, luck)], di
 for (role in c("skaters", "goalies")) {
   print(luck[[role]][small_sample == FALSE][c(1:5, (.N - 4):.N), .(name, team, shots, goals, sxg, diff, lasting, luck)], digits = 2)
 }
+
+prescout <- build_prescout(current, ratings, luck)
+write_result("prescout", prescout, through)
+cat("\nPre-scouts:", length(prescout$opponents), "opponents. Next:", unlist(prescout$next_opponent), "\n")
+print(prescout$opponents[[prescout$next_opponent$team]], digits = 3)
