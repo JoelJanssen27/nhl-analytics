@@ -11,6 +11,11 @@ build_to_temp <- function(config = site_config(), results = read_results(file.pa
   dir
 }
 read_page <- function(dir, file) paste(readLines(file.path(dir, file), warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+# Words that must never be published are listed in a file that stays out of the repo.
+private_words <- function() {
+  path <- file.path(root, "private", "words.txt")
+  if (file.exists(path)) paste(readLines(path), collapse = "|") else "private-draft"
+}
 all_pages <- function(dir) list.files(dir, "\\.html$")
 
 test_that("every page is complete, credited and dated", {
@@ -62,7 +67,7 @@ test_that("the tracking page stays hidden until approved", {
 test_that("nothing private or trademarked is published", {
   dir <- build_to_temp()
   for (f in list.files(dir, "\\.(html|css|js|xml|txt)$")) {
-    expect_false(grepl("private-draft|assets\\.nhle\\.com|<img[^>]+src=\"http|C:/", read_page(dir, f), ignore.case = TRUE), label = f)
+    expect_false(grepl(paste0(private_words(), "|assets\\.nhle\\.com|<img[^>]+src=\"http|C:/"), read_page(dir, f), ignore.case = TRUE), label = f)
   }
 })
 
@@ -163,6 +168,6 @@ test_that("the tracking page, once approved, names no team and gives no results"
   skip_if_not(file.exists(path), "the draft is kept out of the repo")
   dir <- build_to_temp(site_config(show_tracking = TRUE))
   text <- page_text(dir, "tracking.html")
-  expect_false(grepl("private-draft", text, ignore.case = TRUE))
+  expect_false(grepl(private_words(), text, ignore.case = TRUE))
   expect_false(grepl("[0-9]+(\\.[0-9]+)?%", sub("Data through.*", "", text)))
 })
