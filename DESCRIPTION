@@ -1,0 +1,8 @@
+Package: nhlanalytics
+Title: Hockey Analytics on Public NHL Data
+Version: 0.1.0
+Authors@R: person("Joel", "Janssen", role = c("aut", "cre"), email = "335900407+JoelJanssen27@users.noreply.github.com")
+Description: Expected goals, team ratings and goalie results built from public NHL play-by-play.
+Encoding: UTF-8
+Imports: data.table, ggplot2, glmnet, httr2, jsonlite, xgboost
+Suggests: testthat, withr
