@@ -2,8 +2,6 @@
 library(data.table)
 for (f in list.files("R", "\\.R$", full.names = TRUE)) source(f)
 
-FULL <- c("20232024", "20242025", "20252026")
-CURRENT <- "20262027"
 TEST <- "20252026"
 MIN_GAIN <- 0.0005 # log loss xgboost must beat logistic by to be worth the complexity
 
