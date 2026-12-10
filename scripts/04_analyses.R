@@ -24,7 +24,7 @@ print(luck$carryover)
 cat("League check, teams (should be 0):", round(luck$teams[, sum(diff_for)], 2), round(luck$teams[, sum(diff)], 2), "\n")
 print(luck$teams[c(1:5, (.N - 4):.N), .(team, diff_for, diff_against, luck)], digits = 2)
 for (role in c("skaters", "goalies")) {
-  print(luck[[role]][small_sample == FALSE][c(1:5, (.N - 4):.N), .(name, team, shots, goals, sxg, diff, lasting, luck)], digits = 2)
+  print(luck[[role]][small_sample == FALSE][c(1:5, (.N - 4):.N), .(name, team, attempts, goals, sxg, diff, lasting, luck)], digits = 2)
 }
 
 prescout <- build_prescout(current, ratings, luck)
@@ -57,5 +57,5 @@ for (m in wins[c("headline", "with_finishing")]) {
 trust <- build_trust(past)
 write_result("trust", trust, through_date(past[[length(past)]]))
 cat("\nWhich stats to trust\n")
-print(trust$stats[, .(label, split_half, next_half_points, verdict, rink_gap, scorer_bias)], digits = 2)
+print(trust$stats[, .(label, split_half, next_half_points, verdict)], digits = 2)
 print(trust$rinks, digits = 2)

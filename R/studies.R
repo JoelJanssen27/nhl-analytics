@@ -8,7 +8,6 @@ STATS <- c(
   goaltending = "Goaltending (goals saved above expected)"
 )
 COUNTED_BY_SCORERS <- c("hits", "takeaways", "giveaways", "blocks")
-MAX_RINK_GAP <- 0.10
 
 # The home team's lead just before each event. Events must be in order within each game.
 home_lead_before <- function(events) {
@@ -16,22 +15,22 @@ home_lead_before <- function(events) {
   data.table::data.table(g = events$game_id, step = step)[, cumsum(step) - step, by = g]$V1
 }
 
-# One row per team per game. Play-driven stats count only while the score is within one goal,
-# because teams that trail shoot and hit more. Every stat is turned so that more is better
+# One row per team per game. Play-driven stats count only while the score is tied,
+# because a team protecting even a one-goal lead sits back and blocks more. Every stat is turned so that more is better
 # except giveaways and hits, which are left as counted.
 game_stats <- function(d) {
   tg <- team_games(d)
   ev <- d$events[order(game_id, sort_order)]
-  ev <- ev[abs(home_lead_before(ev)) <= 1 & period_type != "SO"]
+  ev <- ev[home_lead_before(ev) == 0 & period_type != "SO"]
   n_of <- function(what) ev[type == what & !is.na(team), .N, by = .(game_id, team)]
   add <- function(tg, n, name) {
     tg[, (name) := 0]
     tg[n, (name) := as.numeric(i.N), on = .(game_id, team)]
   }
-  close5 <- d$shots[true_5v5(d$shots) & abs(score_diff) <= 1]
+  tied5 <- d$shots[true_5v5(d$shots) & score_diff == 0]
   raw <- list(
-    xg = close5[, .(N = sum(sxg, na.rm = TRUE)), by = .(game_id, team)],
-    sog = close5[outcome != "miss", .N, by = .(game_id, team)],
+    xg = tied5[, .(N = sum(sxg, na.rm = TRUE)), by = .(game_id, team)],
+    sog = tied5[outcome != "miss", .N, by = .(game_id, team)],
     fo = n_of("faceoff"), hits_own = n_of("hit"), takeaways_own = n_of("takeaway"), giveaways_own = n_of("giveaway"),
     blocked = n_of("blocked-shot"), # credited to the shooting team
     pens = n_of("penalty"),
@@ -114,23 +113,37 @@ verdict <- function(split_half, next_half_points) {
   ifelse(split_half < 0.3, "noise", ifelse(split_half >= 0.5 & next_half_points >= 0.3, "trust", "careful"))
 }
 
-# How differently a team's home rink counts something, for both teams, than the rinks it visits.
-rink_gap <- function(d, stats) {
-  data.table::rbindlist(lapply(stats, function(v) {
-    r <- d[, .(gap = sum(get(paste0(v, "_total"))[is_home]) / sum(is_home) /
-                 (sum(get(paste0(v, "_total"))[!is_home]) / sum(!is_home)) - 1), by = .(season, team)]
-    data.table::data.table(stat = v, rink_gap = mean(abs(r$gap)), biggest = max(abs(r$gap)))
-  }))
+# How differently home rinks count something, for both teams, than the rinks those teams visit,
+# season by season. Some gap is always there by chance, so it is compared with shuffled home labels.
+rink_gap <- function(d, stats, shuffles = 200, seed = 1) {
+  set.seed(seed)
+  d <- d[order(season, team)]
+  one <- function(v, s) {
+    r <- d[season == s]
+    value <- r[[paste0(v, "_total")]]
+    group <- match(r$team, unique(r$team))
+    gaps <- function(home) {
+      at <- rowsum(value * home, group) / rowsum(home + 0, group)
+      away <- rowsum(value * !home, group) / rowsum((!home) + 0, group)
+      drop(at / away - 1)
+    }
+    real <- gaps(r$is_home)
+    chance <- replicate(shuffles, mean(abs(gaps(r$is_home[order(group, stats::runif(nrow(r)))]))))
+    limit <- stats::quantile(chance, 0.95, names = FALSE)
+    data.table::data.table(stat = v, season = s, rink_gap = mean(abs(real)), chance_gap = mean(chance),
+                           above_chance = mean(abs(real)) > limit + 1e-9,
+                           biggest = max(abs(real)), biggest_team = unique(r$team)[which.max(abs(real))])
+  }
+  data.table::rbindlist(lapply(stats, function(v) data.table::rbindlist(lapply(unique(d$season), function(s) one(v, s)))))
 }
 
 build_trust <- function(past) {
   d <- data.table::rbindlist(lapply(names(past), function(s) game_stats(past[[s]])[, season := s]))
   r <- reliability(d, names(STATS))
-  # A trustworthy stat has to point the right way too: more giveaways should not predict winning.
   r[, verdict := verdict(split_half, next_half_points)]
   rinks <- rink_gap(d, c(COUNTED_BY_SCORERS, "shots"))
-  r[rinks, rink_gap := i.rink_gap, on = "stat"]
-  r[, scorer_bias := !is.na(rink_gap) & rink_gap > MAX_RINK_GAP]
+  seen <- rinks[above_chance == TRUE, .(rink_seasons = list(season)), by = stat]
+  r[, rink_seasons := lapply(stat, function(v) as.list(unlist(seen[stat == v, rink_seasons])))]
   r[, label := STATS[stat]]
   list(seasons = names(past), team_seasons = nrow(unique(d[, .(season, team)])),
        stats = r[order(-split_half)], rinks = rinks)

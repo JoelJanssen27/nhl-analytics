@@ -29,8 +29,8 @@ test_that("finishing is positive when good, for shooters and for goalies", {
     make_shot(rated = FALSE, sxg = NA, outcome = "goal")
   )
   f <- finishing(s, "shooter_id")
-  expect_equal(f[, .(id, shots, goals, sxg, diff, per100)],
-               data.table(id = "10", shots = 2L, goals = 1L, sxg = 0.4, diff = 0.6, per100 = 30))
+  expect_equal(f[, .(id, attempts, goals, sxg, diff, per100)],
+               data.table(id = "10", attempts = 2L, goals = 1L, sxg = 0.4, diff = 0.6, per100 = 30))
   expect_equal(finishing(s, "goalie_id")$diff, -0.6)
   expect_equal(finishing(s, "opp")$diff, -0.6)
   expect_equal(finishing(s, "team")$diff, 0.6)

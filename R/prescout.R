@@ -65,10 +65,10 @@ area_shares <- function(shots, by) {
 }
 
 key_numbers <- function(tg, shots) {
+  per60 <- function(amount, minutes) if (sum(minutes) > 0) sum(amount) / sum(minutes) * 60 else NA_real_
   k <- tg[, .(
-    create = sum(xgf5) / sum(min5) * 60, prevent = sum(xga5) / sum(min5) * 60,
-    power_play = sum(pp_xgf) / sum(pp_min) * 60, penalty_kill = sum(pk_xga) / sum(pk_min) * 60,
-    volume = sum(sf5) / sum(min5) * 60, shots_allowed = sum(sa5) / sum(min5) * 60
+    create = per60(xgf5, min5), prevent = per60(xga5, min5), power_play = per60(pp_xgf, pp_min), penalty_kill = per60(pk_xga, pk_min),
+    volume = per60(sf5, min5), shots_allowed = per60(sa5, min5)
   ), by = team]
   # Rates, not shares: a share can look good only because another area is worse.
   minutes <- tg[, .(min5 = sum(min5)), by = team]
@@ -82,27 +82,43 @@ key_numbers <- function(tg, shots) {
            slot_for = rate("team", "slot"), slot_against = rate("opp", "slot"))]
   long <- data.table::melt(k, id.vars = "team", variable.name = "stat", variable.factor = FALSE)
   long[, better := ifelse(stat %in% LOWER_IS_BETTER, -value, value)]
-  long[, `:=`(z = (better - mean(better)) / stats::sd(better), rank = data.table::frank(-better, ties.method = "min")), by = stat]
+  # A team with no power play yet has no number there; everyone else still gets ranked.
+  long[, `:=`(z = (better - mean(better, na.rm = TRUE)) / stats::sd(better, na.rm = TRUE),
+              rank = data.table::frank(-better, ties.method = "min", na.last = "keep"), teams = sum(!is.na(better))), by = stat]
   long[]
 }
 
+# Pairs that measure nearly the same thing: opposite advice from the two would confuse.
+CONFLICTS <- list(c("prevent", "shots_allowed"), c("create", "volume"))
+
 # The clearest strength, the clearest weakness, then whatever else stands out most.
+# Only the top and bottom quarter of the league earns firm advice.
 pick_keys <- function(numbers) {
-  if (!nrow(numbers) || anyNA(numbers$z)) return(list())
+  if (!nrow(numbers)) return(list())
+  numbers <- numbers[is.finite(z)]
+  if (nrow(numbers) < 3) return(list())
+  numbers[, edge := ceiling(teams / 4)]
+  numbers[, advice := fcase(rank <= edge, 1, rank > teams - edge, -1, default = 0)]
+  # Firm advice one way on a stat rules out firm advice the other way on its partner.
+  clashes <- function(candidates, picked) {
+    partner <- unlist(lapply(CONFLICTS, function(p) if (picked$stat %in% p) setdiff(p, picked$stat)))
+    candidates$stat %in% partner & candidates$advice * picked$advice < 0
+  }
   best <- numbers[which.max(z)]
-  worst <- numbers[which.min(z)]
-  rest <- numbers[!stat %in% c(best$stat, worst$stat)][which.max(abs(z))]
+  left <- numbers[stat != best$stat]
+  worst <- left[!clashes(left, best)][which.min(z)]
+  left <- left[stat != worst$stat]
+  rest <- left[!clashes(left, best) & !clashes(left, worst)][which.max(abs(z))]
   picks <- rbind(best[, kind := "strength"], worst[, kind := "weakness"],
                  rest[, kind := ifelse(z >= 0, "strength", "weakness")])
   lapply(seq_len(nrow(picks)), function(i) {
     p <- picks[i]
-    text <- KEY_STATS[[p$stat]][[if (p$kind == "strength") "good" else "bad"]]
-    place <- paste0(ordinal(p$rank), " in the league")
+    firm <- p$advice == if (p$kind == "strength") 1 else -1
+    start <- if (i == 1) "No standout strength. Their best mark is " else if (i == 2) "No standout weakness. Their lowest mark is " else "Middle of the pack in "
+    text <- if (firm) KEY_STATS[[p$stat]][[if (p$kind == "strength") "good" else "bad"]] else paste0(start, KEY_LABELS[[p$stat]], ", %s per 60 (%s).")
     value <- formatC(p$value, format = "f", digits = if (p$value >= 5) 1 else 2)
-    # A weak team's best number may still be poor, and a strong team's worst still good.
-    if (p$kind == "strength" && p$z < 0) text <- paste0("No clear strength. Their best mark is ", KEY_LABELS[[p$stat]], ", %s per 60 (%s).")
-    if (p$kind == "weakness" && p$z > 0) text <- paste0("No clear weakness. Their lowest mark is ", KEY_LABELS[[p$stat]], ", %s per 60 (%s).")
-    list(kind = p$kind, stat = p$stat, value = p$value, rank = p$rank, text = sprintf(text, value, place))
+    list(kind = p$kind, stat = p$stat, value = p$value, rank = p$rank, firm = firm,
+         text = sprintf(text, value, paste0(ordinal(p$rank), " in the league")))
   })
 }
 
@@ -111,7 +127,7 @@ build_prescout <- function(current, ratings, luck) {
   shots <- current$shots
   games <- current$games
   opponents <- setdiff(sort(unique(c(games$home, games$away))), HOME_TEAM)
-  names <- current$players[order(game_id), .(name = data.table::last(name)), by = player_id]
+  names <- latest_players(current$players)
   name_of <- function(id) names$name[match(id, names$player_id)]
 
   chicago <- games[home == HOME_TEAM | away == HOME_TEAM]
@@ -124,19 +140,23 @@ build_prescout <- function(current, ratings, luck) {
   league <- shots[true_5v5(shots) & rated == TRUE, .(sxg = sum(sxg)), by = .(area = shot_area(x, y))]
   numbers <- if (nrow(tg)) key_numbers(tg, shots) else data.table::data.table(team = character())
   start <- starters(shots)
-  k <- luck$carryover[group == "goalies", k]
+  k <- luck$carryover[group == "goalies_all", k]
+  # Full-season totals, listed under the team each player is with now.
+  goalies <- goalie_situations(shots)[situation == "All"]
+  faced <- finishing(shots, "goalie_id")
+  goalies[, `:=`(name = name_of(goalie_id), now = names$team[match(goalie_id, names$player_id)],
+                 starts = vapply(goalie_id, function(g) sum(start$goalie_id == g), integer(1)),
+                 true_per100 = true_level(gsax, faced$attempts[match(goalie_id, faced$id)], k))]
+  skaters <- finishing(shots, "shooter_id")
+  spots <- shots[rated == TRUE, .N, by = .(id = as.character(shooter_id), area = shot_area(x, y))]
+  favorite <- spots[order(-N), .(area = area[1]), by = id]
+  skaters[, `:=`(name = name_of(as.integer(id)), now = names$team[match(as.integer(id), names$player_id)],
+                 area = favorite$area[match(id, favorite$id)])]
 
   one <- function(o) {
     mine <- tg[team == o][order(date, game_id)]
-    theirs <- shots[opp == o]
-    net <- finishing(theirs, "goalie_id")
     started <- start[team == o]
-    net[, `:=`(name = name_of(as.integer(id)), starts = vapply(id, function(g) sum(started$goalie_id == g), integer(1)),
-               true_per100 = true_level(diff, shots, k))]
-    shooters <- finishing(shots[team == o], "shooter_id")[order(-sxg)][seq_len(min(5, .N))]
-    spots <- shots[team == o & rated == TRUE, .N, by = .(id = as.character(shooter_id), area = shot_area(x, y))]
-    favorite <- spots[order(-N), .(area = area[1]), by = id]
-    shooters[, `:=`(name = name_of(as.integer(id)), area = favorite$area[match(id, favorite$id)])]
+    top <- skaters[now == o][order(-sxg)]
     last10 <- utils::tail(mine, 10)
     expected <- if (nrow(ratings$fit)) list(
       home = list(chicago = predict_xg_rate(ratings$fit, HOME_TEAM, o, TRUE), opponent = predict_xg_rate(ratings$fit, o, HOME_TEAM, FALSE)),
@@ -153,8 +173,8 @@ build_prescout <- function(current, ratings, luck) {
         against_share = against[team == o][match(AREAS, area), share],
         league_share = league$sxg[match(AREAS, league$area)] / sum(league$sxg)
       ),
-      shooters = shooters[, .(id, name, shots, goals, sxg, area)],
-      goalies = net[starts > 0][order(-starts), .(id, name, starts, shots, goals, sxg, gsax = diff, true_per100)],
+      shooters = top[seq_len(min(5, .N)), .(id, name, attempts, goals, sxg, area)],
+      goalies = goalies[now == o & starts > 0][order(-starts), .(id = as.character(goalie_id), name, starts, shots, goals, sxg, gsax, true_per100)],
       recent_starters = as.list(name_of(rev(utils::tail(started$goalie_id, 5)))),
       form = list(games = nrow(last10), wins = sum(last10$won),
                   overtime_losses = last10[, sum(!won & last_period != "REG")],

@@ -31,6 +31,15 @@ predict_xg_rate <- function(ratings, team, opp, is_home) {
   attr(ratings, "base") + value(team, "off") - value(opp, "def") + attr(ratings, "home_edge") * (is_home - 0.5)
 }
 
+# The same pull toward average and home edge, but without adjusting for opponents.
+predict_plain <- function(past, lambda, now) {
+  mid <- past[, sum(xgf5) / sum(min5) * 60]
+  t <- past[, .(gp = .N, f = sum(xgf5) / sum(min5) * 60 - mid, a = sum(xga5) / sum(min5) * 60 - mid), by = team]
+  t[, `:=`(f = f * gp / (gp + lambda), a = a * gp / (gp + lambda))]
+  edge <- past[, sum(xgf5[is_home]) / sum(min5[is_home]) - sum(xgf5[!is_home]) / sum(min5[!is_home])] * 60
+  mid + fcoalesce(t$f[match(now$team, t$team)], 0) + fcoalesce(t$a[match(now$opp, t$team)], 0) + edge * (now$is_home - 0.5)
+}
+
 # Walk through a season week by week: fit on what came before, predict the week, measure the miss.
 test_ratings <- function(tg, lambdas, first_week = 6) {
   tg <- tg[min5 > 0]
@@ -42,12 +51,14 @@ test_ratings <- function(tg, lambdas, first_week = 6) {
     flat <- past[, sum(xgf5) / sum(min5) * 60]
     guess <- c(
       lapply(lambdas, function(l) predict_xg_rate(fit_ratings(past, l), now$team, now$opp, now$is_home)),
+      lapply(lambdas, function(l) predict_plain(past, l, now)),
       list((rates$xgf[match(now$team, rates$team)] + rates$xga[match(now$opp, rates$team)]) / 2, rep(flat, nrow(now)))
     )
     actual <- now$xgf5 / now$min5 * 60
     data.table::rbindlist(Map(function(method, lambda, g) {
       data.table::data.table(method = method, lambda = lambda, sq = (g - actual)^2 * now$min5, w = now$min5)
-    }, c(rep("ratings", length(lambdas)), "season average", "every team average"), c(lambdas, NA, NA), guess))
+    }, c(rep(c("ratings", "average pulled to the middle"), each = length(lambdas)), "season average", "every team average"),
+       c(lambdas, lambdas, NA, NA), guess))
   })
   data.table::rbindlist(misses)[!is.na(sq), .(rmse = sqrt(sum(sq) / sum(w))), by = .(method, lambda)]
 }

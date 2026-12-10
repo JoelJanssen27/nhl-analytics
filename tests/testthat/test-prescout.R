@@ -1,5 +1,5 @@
 scout <- function(d) {
-  luck <- list(carryover = data.table(group = "goalies", k = 3200))
+  luck <- list(carryover = data.table(group = "goalies_all", k = 3200))
   build_prescout(d, build_ratings(team_games(d), lapply(list(a = 1, b = 2), function(s) team_games(simulate_season(rounds = 12, seed = s)))), luck)
 }
 
@@ -67,10 +67,47 @@ test_that("area keys are rates, so a leaky net front can't make the slot look go
 })
 
 test_that("a team with no real strength or weakness is described that way", {
-  bad <- data.table(team = "V", stat = c("create", "prevent", "volume"), value = c(2, 3, 25), z = c(-0.9, -1.5, -2), rank = c(27L, 30L, 32L))
+  bad <- data.table(team = "V", stat = c("create", "prevent", "volume"), value = c(2, 3, 25), z = c(-0.9, -1.5, -2), rank = c(27L, 30L, 32L), teams = 32L)
   keys <- pick_keys(bad)
-  expect_match(keys[[1]]$text, "^No clear strength\\. Their best mark is chances created at 5v5, 2.00 .*27th")
+  expect_match(keys[[1]]$text, "^No standout strength\\. Their best mark is chances created at 5v5, 2.00 .*27th")
   expect_match(keys[[2]]$text, "^They don't shoot much")
   good <- copy(bad)[, `:=`(z = -z, rank = 33L - rank)]
-  expect_match(pick_keys(good)[[2]]$text, "^No clear weakness\\. Their lowest mark is chances created at 5v5, 2.00 .*6th")
+  expect_match(pick_keys(good)[[2]]$text, "^No standout weakness\\. Their lowest mark is chances created at 5v5, 2.00 .*6th")
+})
+
+test_that("middling numbers never get firm advice", {
+  mid <- data.table(team = "M", stat = c("power_play", "create", "volume"), value = c(7, 2.6, 27), z = c(-0.4, 0.3, 0.1),
+                    rank = c(17L, 12L, 14L), teams = 32L)
+  text <- vapply(pick_keys(mid), `[[`, "", "text")
+  expect_match(text[1], "^No standout strength")
+  expect_match(text[2], "^No standout weakness")
+  expect_match(text[3], "^Middle of the pack")
+})
+
+test_that("keys don't contradict each other", {
+  d <- data.table(team = "X", stat = c("shots_allowed", "prevent", "power_play", "create"), value = c(24, 3, 5, 2.6),
+                  z = c(1.9, -1.8, -1.2, 0.1), rank = c(2L, 30L, 28L, 15L), teams = 32L)
+  stats <- vapply(pick_keys(d), `[[`, "", "stat")
+  expect_false(all(c("shots_allowed", "prevent") %in% stats))
+})
+
+test_that("players who were traded away are not scouted, and arrivals keep their season", {
+  d <- simulate_season()
+  gone <- d$shots[opp == "A", goalie_id][1]
+  last <- max(d$game_rows$game_id)
+  d$players <- rbind(d$players[player_id != gone], data.table(game_id = last, player_id = gone, name = "Moved", team = "B", position = "G"))
+  p <- scout(d)
+  expect_false(as.character(gone) %in% p$opponents$A$goalies$id)
+  b <- p$opponents$B$goalies[id == as.character(gone)]
+  expect_equal(b$shots, d$shots[goalie_id == gone & outcome != "miss", .N])
+})
+
+test_that("a team without power play time yet doesn't break anyone's pre-scout", {
+  d <- simulate_season()
+  d$toi <- d$toi[!(team == "A" & label == "5v4")]
+  d$shots <- d$shots[!(team == "A" & sit == "PP")]
+  p <- scout(d)
+  expect_length(p$opponents$B$keys, 3)
+  expect_length(p$opponents$A$keys, 3)
+  expect_silent(write_result("p", p, through = as.Date("2026-12-09"), dir = withr::local_tempdir()))
 })

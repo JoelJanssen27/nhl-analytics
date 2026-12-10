@@ -47,8 +47,8 @@ rebounds_allowed <- function(events) {
 build_goalies <- function(current, past, luck, get = nhl_get) {
   shots <- current$shots
   mine <- sort(unique(shots[opp == HOME_TEAM & !is.na(goalie_id), goalie_id]))
-  k <- luck$carryover[group == "goalies", k]
-  names <- current$players[order(game_id), .(name = data.table::last(name), team = data.table::last(team)), by = player_id]
+  k <- luck$carryover[group == "goalies_all", k]
+  names <- latest_players(current$players)
   sits <- goalie_situations(shots)
   rebounds <- rebounds_allowed(current$events)
   league <- sits[situation == "All" & shots >= MIN_RANKED_SHOTS]
@@ -69,7 +69,7 @@ build_goalies <- function(current, past, luck, get = nhl_get) {
     total <- sits[goalie_id == g & situation == "All"]
     rated <- faced[rated == TRUE, .N]
     minutes <- sum(games$toi_s, na.rm = TRUE) / 60
-    where <- faced[rated == TRUE, .(shots = .N, goals = sum(outcome == "goal"), sxg = sum(sxg)), by = .(area = shot_area(x, y))]
+    where <- faced[rated == TRUE, .(attempts = .N, goals = sum(outcome == "goal"), sxg = sum(sxg)), by = .(area = shot_area(x, y))]
     list(
       id = g, name = names$name[match(g, names$player_id)], gp = nrow(games), starts = sum(games$started, na.rm = TRUE),
       wins = sum(games$decision == "W", na.rm = TRUE), losses = sum(games$decision == "L", na.rm = TRUE),
@@ -87,6 +87,7 @@ build_goalies <- function(current, past, luck, get = nhl_get) {
   }
   list(
     enough_games = enough_games(team_games(current)),
+    scope = list(situation = "all situations unless named", shots = "shots on goal", min_ranked_shots = MIN_RANKED_SHOTS),
     goalies = lapply(mine, one),
     league = league[order(rank), .(rank, goalie_id, name, team, shots, goals, sxg, gsax, sv, xsv)],
     league_rebound_rate = if (nrow(rebounds)) rebounds[, sum(rebounds) / sum(saves)],

@@ -40,7 +40,7 @@ test_that("predicted rates use both teams and home ice", {
 test_that("with real differences, ratings predict better than calling every team average", {
   t <- test_ratings(simulated_games()$games, c(1, 4))
   expect_lt(t[method == "ratings", min(rmse)], t[method == "every team average", rmse])
-  expect_setequal(t$method, c("ratings", "season average", "every team average"))
+  expect_setequal(t$method, c("ratings", "average pulled to the middle", "season average", "every team average"))
 })
 
 test_that("no games gives an empty table, not an error", {

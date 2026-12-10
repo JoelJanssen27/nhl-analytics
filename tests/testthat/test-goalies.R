@@ -51,7 +51,7 @@ test_that("a rebound is another attempt within 3 s of a save", {
 
 test_that("a Chicago profile holds together, and an empty season is not an error", {
   d <- simulate_season()
-  luck <- list(carryover = data.table(group = "goalies", k = 3200))
+  luck <- list(carryover = data.table(group = "goalies_all", k = 3200))
   log <- d$shots[opp == "CHI", .(shotsAgainst = sum(outcome != "miss"), goalsAgainst = sum(outcome == "goal")), by = game_id]
   get <- function(url) list(gameLog = lapply(seq_len(nrow(log)), function(i) {
     list(gameId = log$game_id[i], gamesStarted = 1L, decision = "W", toi = "60:00",
@@ -69,8 +69,17 @@ test_that("a Chicago profile holds together, and an empty season is not an error
 
 test_that("a count that disagrees with the NHL stops the run", {
   d <- simulate_season()
-  luck <- list(carryover = data.table(group = "goalies", k = 3200))
+  luck <- list(carryover = data.table(group = "goalies_all", k = 3200))
   off <- function(url) list(gameLog = list(list(gameId = d$shots[opp == "CHI", game_id][1], gamesStarted = 1L, toi = "60:00",
                                                 shotsAgainst = 999L, goalsAgainst = 0L)))
   expect_error(build_goalies(d, NULL, luck, off), "does not match the NHL game log")
+})
+
+test_that("a goalie's numbers are the same in his profile and in a pre-scout", {
+  d <- simulate_season()
+  luck <- list(carryover = data.table(group = "goalies_all", k = 3200))
+  fit <- list(fit = fit_ratings(team_games(d), 16))
+  scouted <- build_prescout(d, fit, luck)$opponents$A$goalies[1]
+  profile <- goalie_situations(d$shots)[goalie_id == as.integer(scouted$id) & situation == "All"]
+  expect_equal(scouted[, .(shots, goals, sxg, gsax)], profile[, .(shots, goals, sxg, gsax)])
 })

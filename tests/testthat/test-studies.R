@@ -1,4 +1,4 @@
-test_that("only play within one goal counts", {
+test_that("only tied play counts", {
   d <- fixture_season(2023020001)
   ev <- d$events
   lead <- home_lead_before(ev)
@@ -11,7 +11,7 @@ test_that("only play within one goal counts", {
   }
   count <- function(lead_goals) { d$events <- hit(99L, lead_goals); game_stats(d)[team == "TBL", hits] }
   expect_equal(count(0), 1)
-  expect_equal(count(1), 1)
+  expect_equal(count(1), 0)
   expect_equal(count(3), 0)
 })
 
@@ -55,9 +55,14 @@ test_that("verdict rules at their edges", {
 test_that("a rink that counts twice as many hits is caught", {
   d <- data.table(team = rep(c("A", "B"), each = 20), season = "s", is_home = rep(c(TRUE, FALSE), 20), hits_total = 40, shots_total = 60)
   d[team == "A" & is_home == TRUE, hits_total := 80]
+  d <- rbind(d, copy(d)[, `:=`(season = "t", hits_total = 40)])
   r <- rink_gap(d, c("hits", "shots"))
-  expect_equal(r[stat == "hits", rink_gap], 0.5)
-  expect_equal(r[stat == "shots", rink_gap], 0)
+  expect_equal(r[stat == "hits" & season == "s", rink_gap], 0.5)
+  expect_true(r[stat == "hits" & season == "s", above_chance])
+  # the other season counted evenly, so it is not blamed
+  expect_equal(r[stat == "hits" & season == "t", rink_gap], 0)
+  expect_false(r[stat == "hits" & season == "t", above_chance])
+  expect_false(any(r[stat == "shots", above_chance]))
 })
 
 test_that("rink totals count the whole game, not just close play", {

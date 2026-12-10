@@ -53,6 +53,12 @@ team_games <- function(d) {
   tg[order(date, game_id, -is_home)]
 }
 
+# Each player once, under the team he last dressed for.
+latest_players <- function(players) {
+  players[order(game_id), .(name = data.table::last(name), team = data.table::last(team),
+                            position = data.table::last(position)), by = player_id]
+}
+
 # At least 10 games for the median team before anything is ranked.
 enough_games <- function(tg) nrow(tg) > 0 && stats::median(tg[, .N, by = team]$N) >= 10
 
