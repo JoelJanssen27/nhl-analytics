@@ -44,3 +44,13 @@ test_that("results are written with the date they run through", {
   expect_equal(r$a, 1.2346)
   expect_error(write_result("bad", list(a = NaN), through = as.Date("2026-12-08"), dir = dir), "bad")
 })
+
+test_that("5v5 is scaled apart from other even-strength play", {
+  s <- rbind(
+    make_shot(xg = 0.5, outcome = "goal"), make_shot(xg = 0.5), make_shot(xg = 0.5),
+    make_shot(xg = 0.2, label = "3v3", outcome = "goal"), make_shot(xg = 0.2, own_empty = TRUE, outcome = "goal")
+  )
+  r <- scale_xg(s)
+  expect_equal(r[true_5v5(r), sum(sxg)], 1)
+  expect_equal(r[!true_5v5(r), sum(sxg)], 2)
+})

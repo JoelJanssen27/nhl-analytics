@@ -13,12 +13,13 @@ load_season <- function(season, dir = "data/processed") {
 }
 
 # The feed's habits drift from season to season, so xG is scaled to the goals actually scored
-# in each season and situation. Goals-minus-xG then adds up to zero across the league.
+# in each season and situation, with true 5v5 apart from 3v3, 4v4 and pulled-goalie play,
+# which score at different rates. Goals-minus-xG then adds up to zero across the league.
 scale_xg <- function(shots) {
   s <- data.table::copy(shots)
   s[, rated := usable & !empty_net]
   s[, sxg := NA_real_]
-  s[rated == TRUE, sxg := xg * sum(outcome == "goal") / sum(xg), by = .(season, sit)]
+  s[rated == TRUE, sxg := xg * sum(outcome == "goal") / sum(xg), by = .(season, sit, label == "5v5" & !own_empty)]
   s[]
 }
 

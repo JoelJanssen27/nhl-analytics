@@ -13,3 +13,16 @@ write_result("ratings", ratings[names(ratings) != "fit"], through)
 cat("Ratings: lambda", ratings$lambda, "\n")
 print(ratings$test$errors)
 print(ratings$teams, digits = 3, nrows = 40)
+
+luck <- build_luck(current, past)
+# An infinite k means "nothing lasts"; JSON has no infinity, so it is written as null.
+for_json <- luck
+for_json$carryover <- copy(luck$carryover)[is.infinite(k), k := NA]
+write_result("luck", for_json, through)
+cat("\nLuck vs skill: how much carries over\n")
+print(luck$carryover)
+cat("League check, teams (should be 0):", round(luck$teams[, sum(diff_for)], 2), round(luck$teams[, sum(diff)], 2), "\n")
+print(luck$teams[c(1:5, (.N - 4):.N), .(team, diff_for, diff_against, luck)], digits = 2)
+for (role in c("skaters", "goalies")) {
+  print(luck[[role]][small_sample == FALSE][c(1:5, (.N - 4):.N), .(name, team, shots, goals, sxg, diff, lasting, luck)], digits = 2)
+}
