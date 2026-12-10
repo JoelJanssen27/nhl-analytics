@@ -1,0 +1,9 @@
+data/raw/
+data/processed/*_20262027.rds
+docs/superpowers/
+.superpowers/
+.Rhistory
+.RData
+.Rproj.user/
+.claude/
+scratch/
