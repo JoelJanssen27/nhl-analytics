@@ -41,7 +41,7 @@ test_that("results are written with the date they run through", {
   write_result("demo", list(a = 1.23456789, b = NULL, list_of = list()), through = as.Date("2026-12-08"), dir = dir)
   r <- jsonlite::fromJSON(file.path(dir, "demo.json"))
   expect_equal(r$through, "2026-12-08")
-  expect_equal(r$a, 1.2346)
+  expect_equal(r$a, 1.234568)
   expect_error(write_result("bad", list(a = NaN), through = as.Date("2026-12-08"), dir = dir), "bad")
 })
 

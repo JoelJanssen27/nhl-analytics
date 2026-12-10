@@ -55,3 +55,6 @@ for (name in names(checks)) {
 bad <- rbindlist(lapply(checks, function(r) r[ok == FALSE]), idcol = "check")
 if (nrow(bad)) { print(bad, nrows = 200); stop(nrow(bad), " official checks failed") }
 cat("All official checks passed\n")
+write_result("official_checks", list(season = CHECK_SEASON, checks = rbindlist(lapply(checks, function(r) {
+  data.table(teams = nrow(r), worst_pct = max(abs(r$pct_off)))
+}), idcol = "check")), max(readRDS(table_path("game_rows", CHECK_SEASON))$date))

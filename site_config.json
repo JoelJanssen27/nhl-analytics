@@ -6,5 +6,6 @@
   "intro": "I build models that help a hockey staff evaluate players and prepare for opponents. My team's work is internal, so this is the same kind of toolkit built from scratch on public NHL data, with Chicago as the home team.",
   "repo_url": "https://github.com/JoelJanssen27/nhl-analytics",
   "linkedin_url": "https://www.linkedin.com/in/joel-janssen-87234a402/",
+  "show_code": false,
   "show_tracking": false
 }

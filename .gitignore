@@ -9,3 +9,5 @@ docs/superpowers/
 scratch/
 site/
 private/
+tests/testthat/_problems/
+tests/testthat/testthat-problems.rds

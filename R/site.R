@@ -24,8 +24,8 @@ PAGES <- list(
        description = "What a saved shot is still worth, compared with a miss or a block."),
   list(name = "studies", title = "What Wins, What to Trust", menu = "Studies", data = c("wins", "trust"),
        description = "Which parts of a game go with winning it, and which team stats are real traits rather than noise."),
-  list(name = "method", title = "How It's Built", menu = "Method", data = "xg_report",
-       description = "The data, the expected-goals model, how it was tested and where it falls short."),
+  list(name = "method", title = "How It's Built", menu = "Method", data = c("xg_report", "official_checks"),
+       description = "Where the data comes from, how the expected-goals model was tested and where it falls short."),
   list(name = "tracking", title = "What Tracking Data Adds", menu = "Tracking Data", data = character(),
        description = "The questions public play-by-play can't answer, and what tracking data makes possible.")
 )
@@ -38,7 +38,7 @@ read_results <- function(dir) {
 
 # JSON that can sit inside an HTML page: no character can end the block early.
 json_for_html <- function(x) {
-  json <- as.character(jsonlite::toJSON(x, auto_unbox = TRUE, digits = 4, null = "null", na = "null"))
+  json <- as.character(jsonlite::toJSON(x, auto_unbox = TRUE, digits = 6, null = "null", na = "null"))
   for (ch in c("<", ">", "&")) json <- gsub(ch, sprintf("\\u%04x", utf8ToInt(ch)), json, fixed = TRUE)
   json
 }
@@ -139,13 +139,17 @@ render_page <- function(page, pages, config, results, src) {
     sprintf('<a href="%s"%s>%s</a>', if (p$name == "index") "/" else paste0("/", p$name, ".html"),
             if (p$name == page$name) ' aria-current="page"' else "", html_text(p$menu))
   }, ""), collapse = "\n")
+  if (page$name == "method") {
+    code <- sprintf('<p>All the code is <a href="%s">on GitHub</a>.</p>', config$repo_url)
+    content <- fill(content, list(code = if (isTRUE(config$show_code)) code else ""))
+  }
   has_script <- file.exists(file.path(src, "pages", paste0(page$name, ".js")))
   data <- c(list(teams = as.list(TEAM_NAMES), home = HOME_TEAM), results[page$data])
   html <- fill(read_text(file.path(src, "layout.html")), list(
     content = content, menu = menu, title = html_text(page$title), description = html_text(page$description),
     full_title = html_text(if (page$name == "index") paste(page$title, "|", config$author) else paste(page$title, "|", config$site_name)),
     site_name = html_text(config$site_name), author = html_text(config$author), portfolio_url = config$portfolio_url,
-    linkedin_url = config$linkedin_url, repo_url = config$repo_url,
+    linkedin_url = config$linkedin_url, site_url = config$site_url,
     url = paste0(config$site_url, "/", if (page$name != "index") paste0(page$name, ".html")),
     through = long_date(results$ratings$through),
     scripts = if (has_script) sprintf('<script src="/common.js" defer></script>\n<script src="/%s.js" defer></script>', page$name) else "",
@@ -153,6 +157,28 @@ render_page <- function(page, pages, config, results, src) {
   ))
   if (grepl("\\{\\{\\w+\\}\\}", html)) stop(page$name, ": a placeholder was left unfilled", call. = FALSE)
   html
+}
+
+# The picture that appears when someone shares a link: 1200 x 630, the size LinkedIn asks for.
+draw_preview <- function(effects, config, path) {
+  top <- utils::head(effects[effects$effect > 0, ], 5)
+  top$label <- factor(top$label, levels = rev(top$label))
+  p <- ggplot2::ggplot(top, ggplot2::aes(effect * 100, label)) +
+    ggplot2::geom_col(fill = "#2a6fa8", width = 0.58) +
+    ggplot2::geom_text(ggplot2::aes(label = sprintf("+%.1f", effect * 100)), hjust = -0.2, size = 7.4, colour = "#1b1d21") +
+    ggplot2::scale_x_continuous(expand = ggplot2::expansion(mult = c(0, 0.14))) +
+    ggplot2::labs(title = config$site_name, subtitle = paste0("Built on public NHL data by ", config$author),
+                  caption = "What goes with winning: change in win chance, in percentage points", x = NULL, y = NULL) +
+    ggplot2::theme_void(base_size = 24) +
+    ggplot2::theme(
+      plot.background = ggplot2::element_rect(fill = "#f8f5ef", colour = NA), plot.margin = ggplot2::margin(44, 56, 38, 56),
+      plot.title = ggplot2::element_text(family = "serif", size = 58, colour = "#1b1d21"), plot.title.position = "plot",
+      plot.subtitle = ggplot2::element_text(size = 27, colour = "#7a5b2c", margin = ggplot2::margin(8, 0, 34, 0)),
+      plot.caption = ggplot2::element_text(size = 21, hjust = 0, colour = "#5f646d", margin = ggplot2::margin(24, 0, 0, 0)),
+      plot.caption.position = "plot",
+      axis.text.y = ggplot2::element_text(size = 23, hjust = 1, colour = "#1b1d21", margin = ggplot2::margin(0, 14, 0, 0))
+    )
+  ggplot2::ggsave(path, p, width = 1200, height = 630, units = "px", dpi = 72, device = grDevices::png)
 }
 
 SECURITY_POLICY <- paste(
@@ -173,7 +199,8 @@ build_site <- function(results, out, config, src = "site_src") {
   lost <- list(name = "404", title = "Page not found", data = character(),
                description = "That page doesn't exist. Head back to the home page of NHL Analytics.")
   put(render_page(lost, pages, config, results, src), "404.html")
-  file.copy(file.path(src, c("styles.css", "common.js")), out)
+  file.copy(file.path(src, c("styles.css", "common.js", "favicon.svg")), out)
+  draw_preview(results$wins$headline$effects, config, file.path(out, "preview.png"))
   scripts <- file.path(src, "pages", paste0(vapply(pages, `[[`, "", "name"), ".js"))
   file.copy(scripts[file.exists(scripts)], out)
   urls <- vapply(pages, function(p) {

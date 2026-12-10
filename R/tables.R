@@ -68,7 +68,7 @@ write_result <- function(name, x, through, dir = "data/results") {
   bad <- rapply(list(x), function(v) any(is.nan(v) | is.infinite(v)), classes = "numeric", how = "unlist")
   if (any(bad)) stop(name, ": a result is not a number", call. = FALSE)
   dir.create(dir, recursive = TRUE, showWarnings = FALSE)
-  json <- jsonlite::toJSON(c(list(through = as.character(through)), x), auto_unbox = TRUE, digits = 4,
+  json <- jsonlite::toJSON(c(list(through = as.character(through)), x), auto_unbox = TRUE, digits = 6,
                            null = "null", na = "null", pretty = FALSE)
   writeLines(json, file.path(dir, paste0(name, ".json")), useBytes = TRUE)
   invisible(x)

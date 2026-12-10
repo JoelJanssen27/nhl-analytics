@@ -52,5 +52,11 @@ score(CURRENT, final)
 
 dir.create("data/models", showWarnings = FALSE)
 saveRDS(final, "data/models/xg_current.rds")
-saveRDS(list(metrics = metrics, calibration = calibration_table(y[in_net], preds[[chosen]][in_net]),
-             importance = feature_importance(tested[[chosen]], test[in_net]), chosen = chosen), "data/processed/xg_report.rds")
+report <- list(metrics = metrics, calibration = calibration_table(y[in_net], preds[[chosen]][in_net]),
+               importance = feature_importance(tested[[chosen]], test[in_net]), chosen = chosen)
+saveRDS(report, "data/processed/xg_report.rds")
+# Every shot in this test has a goalie in net, so the empty-net feature can't matter here.
+report$importance <- report$importance[feature != "empty_net"]
+finished <- lapply(FULL, function(s) load_table("game_rows", s))
+write_result("xg_report", c(report, list(test_season = TEST, test_shots = sum(in_net), games = sum(vapply(finished, nrow, 0L)),
+                                         shots = sum(vapply(feats[FULL], nrow, 0L)))), max(finished[[length(FULL)]]$date))

@@ -1,0 +1,49 @@
+<h1>How It's Built</h1>
+<p class="lede">Everything here starts from the play-by-play the NHL publishes for every game. Code written in R downloads it, trains and tests the expected-goals model, runs each analysis and makes these pages.</p>
+{{code}}
+<section class="card">
+  <h2>The data</h2>
+  <p id="size"></p>
+  <p>The feed records where and when each shot, hit, faceoff and penalty happened, who was involved, and how many skaters were on the ice. It doesn't record passes, screens, player movement or the speed of the shot.</p>
+  <h3>Does it match the NHL's own totals?</h3>
+  <p>I compared my <span class="check-season"></span> totals with the NHL's team reports for all 32 teams.</p>
+  <div id="checks"></div>
+</section>
+<section class="card">
+  <h2>The expected-goals model</h2>
+  <p>Expected goals (xG) is the chance that a shot becomes a goal. The model judges each shot by its distance, angle and type, whether it was a rebound, how many skaters each side had, the score, and a few smaller details.</p>
+  <p id="test-text"></p>
+  <div id="models"></div>
+  <p class="hint after">Log loss measures how far off the predicted chances were, so lower is better. AUC is how often the model rates a goal above a shot that didn't score: 0.50 is a coin flip and 1.00 is perfect.</p>
+  <figure>
+    <figcaption>When the model says 10%, do 10% go in?<small>Test shots sorted into ten equal groups by expected goals. Dots on the line are exactly right.</small></figcaption>
+    <div id="calibration" class="chart"></div>
+  </figure>
+  <p id="calibration-text" class="after"></p>
+  <figure>
+    <figcaption>What the model leans on<small>How much worse its predictions get when each detail is scrambled, with the biggest set to 100</small></figcaption>
+    <div id="importance" class="chart"></div>
+  </figure>
+</section>
+<section class="card">
+  <h2>What I tried that didn't help</h2>
+  <ul class="rules">
+    <li><b>Adjusting ratings for opponents.</b> It barely changed the predictions. Pulling teams toward average did the work. <a href="ratings.html">Team Ratings</a></li>
+    <li><b>Treating hot shooting as skill.</b> Very little of it carries from one half of a season to the next. <a href="luck.html">Luck vs Skill</a></li>
+    <li><b>Counting hits, blocks and takeaways.</b> They barely go with winning, and some rinks have counted them differently. <a href="studies.html">What Wins, What to Trust</a></li>
+  </ul>
+</section>
+<section class="card">
+  <h2>Where it falls short</h2>
+  <ul class="rules">
+    <li>With no passes, screens or traffic, the model can't tell a clean look from a contested one. Two shots from the same spot look the same.</li>
+    <li>The way the NHL records shots shifts a little each year. I scale expected goals to actual goals within each season so that totals line up.</li>
+    <li>Blocked shots have no expected-goals value, because the feed gives the spot of the block and not the spot of the shot.</li>
+    <li>Scorers in each building judge some events by eye.</li>
+    <li>A season is a small sample for one player. Most pages pull numbers toward average or mark small samples for that reason.</li>
+  </ul>
+</section>
+<section class="card">
+  <h2>How it stays current</h2>
+  <p>Once a week during the season, the code downloads new games, scores every shot, reruns the analyses and rebuilds these pages. If the data is missing or a check fails, the last good version stays up. The two studies and the model itself use only finished seasons, so they don't change week to week.</p>
+</section>

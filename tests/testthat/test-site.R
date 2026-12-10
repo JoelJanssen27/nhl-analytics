@@ -26,7 +26,7 @@ test_that("every page is complete, credited and dated", {
     current <- lengths(regmatches(html, gregexpr('aria-current="page"', html)))
     expect_equal(current, if (p == "404.html") 0L else 1L, label = p)
   }
-  for (f in c("styles.css", "common.js", "robots.txt", "sitemap.xml", "_headers")) expect_true(file.exists(file.path(dir, f)))
+  for (f in c("styles.css", "common.js", "robots.txt", "sitemap.xml", "_headers", "preview.png", "favicon.svg")) expect_true(file.exists(file.path(dir, f)))
 })
 
 test_that("data placed in a page can't break out of it", {
@@ -56,7 +56,7 @@ test_that("findings read as sentences, in season and out", {
 
 test_that("the tracking page stays hidden until approved", {
   dir <- build_to_temp(site_config(show_tracking = FALSE))
-  for (f in list.files(dir)) expect_false(grepl("tracking.html", read_page(dir, f), fixed = TRUE), label = f)
+  for (f in setdiff(list.files(dir), "preview.png")) expect_false(grepl("tracking.html", read_page(dir, f), fixed = TRUE), label = f)
 })
 
 test_that("nothing private or trademarked is published", {
@@ -123,4 +123,46 @@ test_that("the studies page doesn't oversell what it found", {
   d <- page_data(dir, "studies.html")
   expect_length(d$trust$stats, 12)
   expect_true(length(d$wins$headline$effects) > 0)
+})
+
+test_that("a shared link shows a title, a description and a picture", {
+  dir <- build_to_temp()
+  tag <- function(html, name) {
+    regmatches(html, regexec(sprintf('<meta (?:name|property)="%s" content="([^"]*)"', name), html, perl = TRUE))[[1]][2]
+  }
+  for (p in setdiff(all_pages(dir), "404.html")) {
+    html <- read_page(dir, p)
+    expect_true(nchar(tag(html, "description")) >= 50 && nchar(tag(html, "description")) <= 160, label = p)
+    expect_equal(tag(html, "og:description"), tag(html, "description"))
+    expect_true(nchar(tag(html, "og:title")) > 5, label = p)
+    expect_equal(tag(html, "og:image"), "https://joel-nhl-analytics.pages.dev/preview.png")
+    expect_match(tag(html, "og:url"), "^https://joel-nhl-analytics\\.pages\\.dev/")
+    expect_equal(tag(html, "twitter:card"), "summary_large_image")
+  }
+  size <- readBin(file.path(dir, "preview.png"), "raw", 24)
+  expect_equal(readBin(size[17:24], "integer", 2, size = 4, endian = "big"), c(1200L, 630L))
+})
+
+test_that("the method page shows the model's real test results", {
+  dir <- build_to_temp()
+  d <- page_data(dir, "method.html")
+  report <- readRDS(file.path(root, "data/processed/xg_report.rds"))
+  expect_equal(vapply(d$xg_report$calibration, `[[`, 0, "goal_rate"), report$calibration$goal_rate, tolerance = 1e-3)
+  expect_false("empty_net" %in% vapply(d$xg_report$importance, `[[`, "", "feature"))
+  expect_length(d$official_checks$checks, 6)
+  expect_match(page_text(dir, "method.html"), "What I tried that didn't help")
+})
+
+test_that("links to the code appear only once it is public", {
+  expect_false(grepl("github.com", read_page(build_to_temp(site_config(show_code = FALSE)), "method.html"), fixed = TRUE))
+  expect_true(grepl("github.com/JoelJanssen27", read_page(build_to_temp(site_config(show_code = TRUE)), "method.html"), fixed = TRUE))
+})
+
+test_that("the tracking page, once approved, names no team and gives no results", {
+  path <- file.path(root, "private", "tracking.html")
+  skip_if_not(file.exists(path), "the draft is kept out of the repo")
+  dir <- build_to_temp(site_config(show_tracking = TRUE))
+  text <- page_text(dir, "tracking.html")
+  expect_false(grepl("private-draft", text, ignore.case = TRUE))
+  expect_false(grepl("[0-9]+(\\.[0-9]+)?%", sub("Data through.*", "", text)))
 })
