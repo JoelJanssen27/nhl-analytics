@@ -62,6 +62,9 @@ latest_players <- function(players) {
 # At least 10 games for the median team before anything is ranked.
 enough_games <- function(tg) nrow(tg) > 0 && stats::median(tg[, .N, by = team]$N) >= 10
 
+# The same columns with no rows, for a season that hasn't started.
+empty_like <- function(table) table[0]
+
 through_date <- function(d) if (nrow(d$game_rows)) max(d$game_rows$date) else as.Date(NA)
 
 write_result <- function(name, x, through, dir = "data/results") {

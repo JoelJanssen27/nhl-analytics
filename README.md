@@ -32,7 +32,8 @@ version stays up.
 - GitHub turns scheduled workflows off after 60 days without activity in the repo. If that happens over a summer,
   turn it back on from the Actions tab before the season starts.
 - Each new season, move the finished one into `FULL` and set `CURRENT` in `R/tables.R`, add it to `SEASONS` in
-  `R/nhl_api.R`, change the season in `.gitignore`, and run step 3 in full to retrain the model.
+  `R/nhl_api.R`, and change the season in `.gitignore` and in `SEASON_FILES` in the workflow. Move `CHECK_SEASON` in step 2
+  and `TEST` in step 3 to the season that just finished, then run step 3 in full to retrain the model.
 
 ## How good is the expected-goals model?
 

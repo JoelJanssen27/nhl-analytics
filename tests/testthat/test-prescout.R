@@ -111,3 +111,15 @@ test_that("a team without power play time yet doesn't break anyone's pre-scout",
   expect_length(p$opponents$A$keys, 3)
   expect_silent(write_result("p", p, through = as.Date("2026-12-09"), dir = withr::local_tempdir()))
 })
+
+test_that("a shooter's goals include the ones expected goals leave out", {
+  d <- simulate_season()
+  who <- d$shots[team == "A" & outcome == "goal", shooter_id][1]
+  extra <- d$shots[shooter_id == who][1]
+  extra[, `:=`(outcome = "goal", empty_net = TRUE, rated = FALSE, sxg = NA_real_)]
+  d$shots <- rbind(d$shots, extra)
+  luck <- list(carryover = data.table(group = "goalies_all", k = 3200))
+  s <- build_prescout(d, list(fit = fit_ratings(team_games(d), 16)), luck)$opponents$A$shooters
+  if (as.character(who) %in% s$id) expect_equal(s[id == as.character(who), goals], d$shots[shooter_id == who, sum(outcome == "goal")])
+  expect_equal(s$goals, vapply(s$id, function(i) d$shots[shooter_id == as.integer(i), sum(outcome == "goal")], 0L, USE.NAMES = FALSE))
+})

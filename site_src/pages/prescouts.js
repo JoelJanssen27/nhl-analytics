@@ -54,8 +54,10 @@
     else sortableTable(target, columns, rows, options);
   }
 
-  function show() {
-    const asked = decodeURIComponent(location.hash.slice(1)).toUpperCase();
+  function show(event) {
+    // "Skip to content" also changes the address; it must not change the team.
+    if (event && location.hash === "#main") return;
+    const asked = location.hash.slice(1).toUpperCase();
     const team = teams.includes(asked) ? asked : next ? next.team : teams[0];
     const o = d.opponents[team], name = teamName(team), home = teamName(DATA.home);
     const games = coming(team), game = games[0];
@@ -66,7 +68,7 @@
     if (game) $("#when").textContent = `${day(game.date, true)}, ${game.home ? "in Chicago" : `at ${name}`}`;
     $("#title").textContent = !game ? name : game.home ? `${name} at ${home}` : `${home} at ${name}`;
 
-    const ratings = list(o.rating);
+    const ratings = d.enough_games ? list(o.rating) : [];
     $("#sides").replaceChildren(...[[DATA.home, home], [team, name]].map(([code, label]) => {
       const r = ratings.find((v) => v.team === code);
       return el("div", {}, el("b", {}, label), r
@@ -75,7 +77,7 @@
         : el("span", {}, "Not rated yet"));
     }));
 
-    const keys = list(o.keys);
+    const keys = d.enough_games ? list(o.keys) : [];
     $("#keys").replaceChildren(...(keys.length ? keys.map((k, i) => el("li", {},
       el("b", { class: k.firm ? k.kind : null }, k.firm ? (k.kind === "strength" ? "Their strength" : "Their weak spot")
         : ["Their best area", "Their lowest area", "Also worth knowing"][i]), k.text))
@@ -85,13 +87,13 @@
       { key: "where", label: "Game in", sortBy: (r) => r.order },
       { key: "chicago", label: home, num: true, text: (r) => fmt(r.chicago, 2) },
       { key: "opponent", label: name, num: true, text: (r) => fmt(r.opponent, 2) },
-    ], o.expected && o.expected.home ? [{ where: home, order: 0, ...o.expected.home }, { where: name, order: 1, ...o.expected.away }] : [], { label: "Expected goals" });
+    ], d.enough_games && o.expected && o.expected.home ? [{ where: home, order: 0, ...o.expected.home }, { where: name, order: 1, ...o.expected.away }] : [], { label: "Expected goals" });
 
     const units = { power_play: "Power play, created", penalty_kill: "Penalty kill, allowed" };
     table($("#special"), [
       { key: "stat", label: "Unit", text: (r) => units[r.stat], sortBy: (r) => r.stat === "power_play" ? 0 : 1 },
       { key: "value", label: "xG per 60", num: true, text: (r) => fmt(r.value, 1) },
-      { key: "rank", label: "Rank", num: true, low: true, text: (r) => missing(r.rank) ? "–" : nth(r.rank) },
+      { key: "rank", label: "Rank", num: true, low: true, text: (r) => !d.enough_games || missing(r.rank) ? "–" : nth(r.rank) },
     ], list(o.special), { label: "Special teams" });
 
     const share = (k) => Object.fromEntries(list(o.areas).map((a) => [a.area, a[k]]));
@@ -119,18 +121,18 @@
       { key: "shots", label: "Shots faced", num: true },
     ], list(o.goalies).map((g) => ({ ...g, sv: g.shots ? 1 - g.goals / g.shots : null })), { sort: "starts", down: true, label: "Goalies" });
     const recent = list(o.recent_starters);
-    $("#starters").textContent = recent.length ? `Last ${recent.length} starts, newest first: ${recent.join(", ")}.` : "";
+    $("#starters").textContent = recent.length ? recent.length === 1 ? `Last start: ${recent[0]}.` : `Last ${recent.length} starts, newest first: ${recent.join(", ")}.` : "";
 
     const f = o.form || {};
     $("#form").textContent = f.games
-      ? `${f.wins}-${f.games - f.wins - f.overtime_losses}-${f.overtime_losses} in the last ${f.games} games, with ${percent(f.xg_share, 0)} of the expected goals at 5v5.`
+      ? `${f.wins}-${f.games - f.wins - f.overtime_losses}-${f.overtime_losses} in ${f.games === 1 ? "one game" : `the last ${f.games} games`}, with ${percent(f.xg_share, 0)} of the expected goals at 5v5.`
       : "No games played yet.";
     const played = list(o.meetings).map((m) => {
       const won = m.chicago > m.opponent, extra = m.last_period === "REG" ? "" : ` (${m.last_period})`;
       return `${day(m.date)}, ${m.home ? "home" : "away"}: Chicago ${won ? "won" : "lost"} ${Math.max(m.chicago, m.opponent)}-${Math.min(m.chicago, m.opponent)}${extra}`;
     });
     $("#meetings").replaceChildren(...[...played, ...games.map((g) => `${day(g.date)}, ${g.home ? "home" : "away"}: to play`)].map((t) => el("li", {}, t)));
-    if (!played.length && !games.length) $("#meetings").append(el("li", {}, "No games this season."));
+    if (!played.length && !games.length) $("#meetings").append(el("li", {}, "None to show right now."));
   }
   addEventListener("hashchange", show);
   show();

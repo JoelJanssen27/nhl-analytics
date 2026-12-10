@@ -148,6 +148,9 @@ build_prescout <- function(current, ratings, luck) {
                  starts = vapply(goalie_id, function(g) sum(start$goalie_id == g), integer(1)),
                  true_per100 = true_level(gsax, faced$attempts[match(goalie_id, faced$id)], k))]
   skaters <- finishing(shots, "shooter_id")
+  # Every goal counts here, as in the NHL's totals; xG leaves out empty nets and penalty shots.
+  scored <- shots[outcome == "goal" & !is.na(shooter_id), .N, by = .(id = as.character(shooter_id))]
+  skaters[, goals := data.table::fcoalesce(scored$N[match(id, scored$id)], 0L)]
   spots <- shots[rated == TRUE, .N, by = .(id = as.character(shooter_id), area = shot_area(x, y))]
   favorite <- spots[order(-N), .(area = area[1]), by = id]
   skaters[, `:=`(name = name_of(as.integer(id)), now = names$team[match(as.integer(id), names$player_id)],

@@ -59,11 +59,6 @@ test_that("findings read as sentences, in season and out", {
   expect_match(findings(early)[[3]]$text, "Too early in the season")
 })
 
-test_that("the tracking page stays hidden until approved", {
-  dir <- build_to_temp(site_config(show_tracking = FALSE))
-  for (f in setdiff(list.files(dir), "preview.png")) expect_false(grepl("tracking.html", read_page(dir, f), fixed = TRUE), label = f)
-})
-
 test_that("nothing private or trademarked is published", {
   dir <- build_to_temp()
   for (f in list.files(dir, "\\.(html|css|js|xml|txt)$")) {
@@ -163,11 +158,23 @@ test_that("links to the code appear only once it is public", {
   expect_true(grepl("github.com/JoelJanssen27", read_page(build_to_temp(site_config(show_code = TRUE)), "method.html"), fixed = TRUE))
 })
 
-test_that("the tracking page, once approved, names no team and gives no results", {
-  path <- file.path(root, "private", "tracking.html")
-  skip_if_not(file.exists(path), "the draft is kept out of the repo")
-  dir <- build_to_temp(site_config(show_tracking = TRUE))
-  text <- page_text(dir, "tracking.html")
-  expect_false(grepl(private_words(), text, ignore.case = TRUE))
-  expect_false(grepl("[0-9]+(\\.[0-9]+)?%", sub("Data through.*", "", text)))
+test_that("a season with no games yet says so instead of showing a blank date", {
+  results <- read_results(file.path(root, "data/results"))
+  results$ratings["through"] <- list(NULL)
+  html <- read_page(build_to_temp(results = results), "index.html")
+  expect_match(html, "No games played yet this season\\. Updated weekly")
+  expect_false(grepl("Data through", html))
+})
+
+test_that("addresses have no .html, because Cloudflare redirects those", {
+  dir <- build_to_temp()
+  for (p in all_pages(dir)) {
+    links <- regmatches(read_page(dir, p), gregexpr('(href|content)="(/|https://joel-nhl)[^"]*"', read_page(dir, p)))[[1]]
+    expect_false(any(grepl("\\.html", links)), label = p)
+  }
+  expect_false(grepl(".html", read_page(dir, "sitemap.xml"), fixed = TRUE))
+})
+
+test_that("a stat turned around so that more is better says so", {
+  expect_match(STATS[["penalty_kill"]], "fewer")
 })

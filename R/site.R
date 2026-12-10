@@ -25,9 +25,7 @@ PAGES <- list(
   list(name = "studies", title = "What Wins, What to Trust", menu = "Studies", data = c("wins", "trust"),
        description = "Which parts of a game go with winning it, and which team stats are real traits rather than noise."),
   list(name = "method", title = "How It's Built", menu = "Method", data = c("xg_report", "official_checks"),
-       description = "Where the data comes from, how the expected-goals model was tested and where it falls short."),
-  list(name = "tracking", title = "What Tracking Data Adds", menu = "Tracking Data", data = character(),
-       description = "The questions public play-by-play can't answer, and what tracking data makes possible.")
+       description = "Where the data comes from, how the expected-goals model was tested and where it falls short.")
 )
 
 read_results <- function(dir) {
@@ -57,15 +55,17 @@ long_date <- function(d) {
 
 read_text <- function(path) paste(readLines(path, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
 
-# Where a page's template lives, or NULL if it isn't ready or isn't approved to show.
-page_source <- function(page, src, config) {
-  if (page$name == "tracking") {
-    if (!isTRUE(config$show_tracking)) return(NULL)
-    path <- file.path(dirname(src), "private", "tracking.html")
-  } else {
-    path <- file.path(src, "pages", paste0(page$name, ".html"))
-  }
+# Where a page's template lives, or NULL if it isn't ready.
+page_source <- function(page, src) {
+  path <- file.path(src, "pages", paste0(page$name, ".html"))
   if (file.exists(path)) path
+}
+
+# Addresses have no .html: that is how Cloudflare Pages serves them.
+page_url <- function(name) if (name == "index") "/" else paste0("/", name)
+
+through_text <- function(d) {
+  if (length(d) && !is.na(d)) paste0("Data through ", long_date(d), ".") else "No games played yet this season."
 }
 
 # Four headline findings, worded around whatever the latest results say.
@@ -106,10 +106,10 @@ findings <- function(results) {
   } else sprintf("Of %d team stats tested over three seasons, none cleared the bar to be trusted on its own.", nrow(st))
 
   list(
-    list(title = if (gap$gap > 0) "Hit the net, even if it's saved" else "Saves and misses", text = value, link = "shot-value.html"),
-    list(title = "Hot shooting rarely lasts", text = luck, link = "luck.html"),
-    list(title = rank, text = chicago, link = "ratings.html"),
-    list(title = "Most stats shouldn't be trusted alone", text = trust, link = "studies.html")
+    list(title = if (gap$gap > 0) "Hit the net, even if it's saved" else "Saves and misses", text = value, link = "shot-value"),
+    list(title = "Hot shooting rarely lasts", text = luck, link = "luck"),
+    list(title = rank, text = chicago, link = "ratings"),
+    list(title = "Most stats shouldn't be trusted alone", text = trust, link = "studies")
   )
 }
 
@@ -119,24 +119,24 @@ fill <- function(template, values) {
 }
 
 index_content <- function(template, results, pages, config) {
-  ready <- vapply(pages, function(p) paste0(p$name, ".html"), "")
+  ready <- vapply(pages, `[[`, "", "name")
   cards <- vapply(findings(results), function(f) {
     inner <- sprintf("<h3>%s</h3><p>%s</p>", html_text(f$title), html_text(f$text))
-    if (f$link %in% ready) sprintf('<a class="finding" href="%s">%s<span class="more">See the numbers</span></a>', f$link, inner)
+    if (f$link %in% ready) sprintf('<a class="finding" href="/%s">%s<span class="more">See the numbers</span></a>', f$link, inner)
     else sprintf('<div class="finding">%s</div>', inner)
   }, "")
   links <- vapply(Filter(function(p) p$name != "index", pages), function(p) {
-    sprintf('<li><a href="%s.html"><b>%s</b><span>%s</span></a></li>', p$name, html_text(p$title), html_text(p$description))
+    sprintf('<li><a href="/%s"><b>%s</b><span>%s</span></a></li>', p$name, html_text(p$title), html_text(p$description))
   }, "")
   fill(template, list(intro = html_text(config$intro), findings = paste(cards, collapse = "\n"), pages = paste(links, collapse = "\n")))
 }
 
 render_page <- function(page, pages, config, results, src) {
-  path <- if (page$name == "404") file.path(src, "pages", "404.html") else page_source(page, src, config)
+  path <- if (page$name == "404") file.path(src, "pages", "404.html") else page_source(page, src)
   content <- read_text(path)
   if (page$name == "index") content <- index_content(content, results, pages, config)
   menu <- paste(vapply(pages, function(p) {
-    sprintf('<a href="%s"%s>%s</a>', if (p$name == "index") "/" else paste0("/", p$name, ".html"),
+    sprintf('<a href="%s"%s>%s</a>', page_url(p$name),
             if (p$name == page$name) ' aria-current="page"' else "", html_text(p$menu))
   }, ""), collapse = "\n")
   if (page$name == "method") {
@@ -150,8 +150,8 @@ render_page <- function(page, pages, config, results, src) {
     full_title = html_text(if (page$name == "index") paste(page$title, "|", config$author) else paste(page$title, "|", config$site_name)),
     site_name = html_text(config$site_name), author = html_text(config$author), portfolio_url = config$portfolio_url,
     linkedin_url = config$linkedin_url, site_url = config$site_url,
-    url = paste0(config$site_url, "/", if (page$name != "index") paste0(page$name, ".html")),
-    through = long_date(results$ratings$through),
+    url = paste0(config$site_url, page_url(page$name)),
+    through = through_text(results$ratings$through),
     scripts = if (has_script) sprintf('<script src="/common.js" defer></script>\n<script src="/%s.js" defer></script>', page$name) else "",
     data = if (has_script) sprintf('<script type="application/json" id="data">%s</script>', json_for_html(data)) else ""
   ))
@@ -194,7 +194,7 @@ build_site <- function(results, out, config, src = "site_src") {
     on.exit(close(con))
     writeBin(charToRaw(enc2utf8(paste0(text, "\n"))), con)
   }
-  pages <- Filter(function(p) !is.null(page_source(p, src, config)), PAGES)
+  pages <- Filter(function(p) !is.null(page_source(p, src)), PAGES)
   for (p in pages) put(render_page(p, pages, config, results, src), paste0(p$name, ".html"))
   lost <- list(name = "404", title = "Page not found", data = character(),
                description = "That page doesn't exist. Head back to the home page of NHL Analytics.")
@@ -204,7 +204,7 @@ build_site <- function(results, out, config, src = "site_src") {
   scripts <- file.path(src, "pages", paste0(vapply(pages, `[[`, "", "name"), ".js"))
   file.copy(scripts[file.exists(scripts)], out)
   urls <- vapply(pages, function(p) {
-    sprintf("  <url><loc>%s/%s</loc></url>", config$site_url, if (p$name == "index") "" else paste0(p$name, ".html"))
+    sprintf("  <url><loc>%s%s</loc></url>", config$site_url, page_url(p$name))
   }, "")
   put(paste0('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n',
              paste(urls, collapse = "\n"), "\n</urlset>"), "sitemap.xml")

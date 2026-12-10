@@ -4,7 +4,7 @@ STATS <- c(
   xg_share = "5v5 expected-goal share", shot_share = "5v5 shots-on-goal share", faceoffs = "Faceoff %",
   hits = "Hits", takeaways = "Takeaways", giveaways = "Giveaways", blocks = "Blocked shots",
   penalties = "Penalties drawn minus taken", power_play = "Power play expected goals",
-  penalty_kill = "Penalty kill expected goals allowed", finishing = "Finishing (goals above expected)",
+  penalty_kill = "Penalty kill (fewer expected goals allowed)", finishing = "Finishing (goals above expected)",
   goaltending = "Goaltending (goals saved above expected)"
 )
 COUNTED_BY_SCORERS <- c("hits", "takeaways", "giveaways", "blocks")

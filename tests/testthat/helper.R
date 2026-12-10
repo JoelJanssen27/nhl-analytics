@@ -31,7 +31,8 @@ fixture_season <- function(ids) {
 simulate_season <- function(teams = c("CHI", LETTERS[1:5]), rounds = 4, seed = 5, season = "20262027") {
   set.seed(seed)
   pairs <- as.data.table(t(utils::combn(teams, 2)))
-  fixtures <- rbindlist(rep(list(pairs), rounds))[sample(.N)]
+  # Each pair swaps home ice from one round to the next.
+  fixtures <- rbindlist(lapply(seq_len(rounds), function(i) if (i %% 2) pairs else pairs[, .(V1 = V2, V2 = V1)]))[sample(.N)]
   n <- nrow(fixtures)
   rows <- data.table(game_id = 2026020000L + seq_len(n), season = season, date = as.Date("2026-10-06") + seq_len(n) %/% 3,
                      home = fixtures$V1, away = fixtures$V2)

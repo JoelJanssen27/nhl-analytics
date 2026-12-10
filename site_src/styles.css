@@ -219,3 +219,6 @@ details[open] { padding-bottom: 12px; }
 .studies dd { margin: 8px 0 20px; }
 .studies p { margin-bottom: 6px; }
 .after + figure, .hint + figure { margin-top: 26px; }
+.range { display: block; white-space: nowrap; }
+@media (max-width: 640px) { #test th:first-child, #trust th:first-child { white-space: normal; min-width: 124px; } #trust th, #trust td { padding-left: 7px; padding-right: 7px; } }
+@media (max-width: 960px) { .goalie .two { grid-template-columns: 1fr; } }

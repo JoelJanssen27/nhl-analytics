@@ -7,6 +7,12 @@ SITE = Path(__file__).resolve().parent.parent / "site"
 
 
 class Handler(SimpleHTTPRequestHandler):
+    def translate_path(self, path):
+        # Like Cloudflare Pages, /ratings serves ratings.html.
+        found = Path(super().translate_path(path))
+        page = found.with_name(found.name + ".html")
+        return str(page if not found.exists() and page.exists() else found)
+
     def end_headers(self):
         for line in (SITE / "_headers").read_text(encoding="utf-8").splitlines()[1:]:
             if ":" in line:

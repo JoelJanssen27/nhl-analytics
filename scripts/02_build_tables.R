@@ -27,6 +27,10 @@ for (s in SEASONS) {
       saveRDS(rbind(old, rbindlist(lapply(parsed, `[[`, name))), table_path(name, s), compress = "xz")
     }
   }
+  # Before a season's first game there is nothing to parse, but later steps still need the tables.
+  if (!length(have) && !length(new)) {
+    for (name in names(PARSERS)) saveRDS(empty_like(readRDS(table_path(name, CHECK_SEASON))), table_path(name, s), compress = "xz")
+  }
   cat(sprintf("%s: %d new games, %d in total, %d shots\n", s, length(new), length(have) + length(new),
               nrow(readRDS(table_path("shots", s)))))
 }

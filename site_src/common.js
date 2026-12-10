@@ -122,7 +122,7 @@ function scale(domain, range) {
 }
 function ticks([from, to], step) {
   const out = [];
-  for (let i = Math.ceil(from / step - 1e-9); i * step <= to + 1e-9; i++) out.push(Math.round(i * step * 1e6) / 1e6);
+  for (let i = Math.ceil(from / step - 1e-9); i * step <= to + 1e-9; i++) out.push(Math.round(i * step * 1e6) / 1e6 + 0);
   return out;
 }
 
