@@ -40,3 +40,9 @@ for (g in goalies$goalies) {
               g$overtime_losses, g$starts, g$gsax60, paste(g$rank, ""), g$rebounds$rate, goalies$league_rebound_rate))
   print(g$situations, digits = 3)
 }
+
+value <- build_shot_value(past, current)
+write_result("shot_value", value, through)
+cat("\nShot value: xG per 100 attempts in the next 20 s\n")
+print(value$outcomes, digits = 3); print(value$matched, digits = 3); print(value$by_area[order(area, outcome)], digits = 3)
+print(value$chicago, digits = 3); print(value$chicago_mix, digits = 3)
