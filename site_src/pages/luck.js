@@ -65,9 +65,9 @@
     if (v.small) $("#small-label").textContent = `Include small samples (under ${v.small} attempts)`;
     const reach = Math.max(...v.rows.map((r) => Math.max(up(r), -downTo(r))));
     table = sortableTable($("#table"), [
-      v.name || player,
+      v.name || player, plus("diff", "Total"),
       { key: "bar", label: "Gap in goals", text: (r) => bar(r, reach), sortBy: (r) => r.diff, num: true, class: "wide" },
-      plus("diff", "Total"), plus("lasting", "Likely to last"), ...v.more,
+      plus("lasting", "Likely to last"), ...v.more,
     ], rows(), { sort: "diff", down: order.value === "hot", limit: view === "teams" ? 32 : 20, mark: (r) => r.team === DATA.home, label: v.heading });
     refresh();
   }
@@ -77,7 +77,7 @@
   const up = (r) => Math.max(r.lasting, 0) + Math.max(luckOf(r), 0);
   const downTo = (r) => Math.min(r.lasting, 0) + Math.min(luckOf(r), 0);
   function bar(r, reach) {
-    const w = 190, h = 14, x = scale([-reach, reach], [0, w]);
+    const w = innerWidth < 640 ? 110 : 190, h = 14, x = scale([-reach, reach], [0, w]);
     const lasting = [Math.min(0, r.lasting), Math.max(0, r.lasting)];
     const from = luckOf(r) > 0 ? lasting[1] : lasting[0];
     const luck = [Math.min(from, from + luckOf(r)), Math.max(from, from + luckOf(r))];

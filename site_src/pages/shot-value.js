@@ -53,6 +53,7 @@
     { key: "gap", label: "Difference", num: true, text: (r) => signed(r.gap, 2) },
   ], areas.map((area) => ({ area, save: at(area, "save"), miss: at(area, "miss"), gap: at(area, "save") - at(area, "miss") })), { sort: "area", label: "Value by area" });
 
+  $("#mix-box").hidden = !list(d.chicago_mix).length;
   const share = (k) => ({ key: k, label: capital(k), num: true, text: (r) => percent(r[k]) });
   sortableTable($("#mix"), [{ key: "chicago", label: "Team", text: (r) => r.chicago ? "Chicago" : "Rest of the league", sortBy: (r) => r.chicago ? 0 : 1 },
     share("saved"), share("missed"), share("blocked")], list(d.chicago_mix), { sort: "chicago", mark: (r) => r.chicago, label: "How attempts end" });

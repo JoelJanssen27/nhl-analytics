@@ -1,0 +1,56 @@
+<h1 class="no-print">Pre-Scouts</h1>
+<p class="lede no-print">One page on each opponent, written for Chicago's bench. Expected goals (xG) measure the quality of chances: the odds that each shot becomes a goal.</p>
+<div class="controls no-print">
+  <label class="field">Opponent <select id="pick"></select></label>
+  <button type="button" id="print" class="plain">Print this page</button>
+</div>
+<div id="early" class="notice" hidden>Early in the season: these numbers rest on only a few games.</div>
+<article id="scout">
+  <header class="card matchup">
+    <p id="when" class="kicker"></p>
+    <p id="none" class="kicker" hidden>No games left on the schedule against this opponent.</p>
+    <h2 id="title"></h2>
+    <div id="sides" class="sides"></div>
+  </header>
+  <section class="card">
+    <h3>Three things to know</h3>
+    <ol id="keys" class="keys"></ol>
+    <p class="hint small">The keys use this season's raw numbers. The ratings above adjust for opponents and pull small samples toward average, so the two can disagree.</p>
+  </section>
+  <div class="two">
+    <section class="card">
+      <h3>Expected goals at 5v5</h3>
+      <p class="hint small">Per 60 minutes, from the team ratings</p>
+      <div id="expected"></div>
+    </section>
+    <section class="card">
+      <h3>Their special teams</h3>
+      <p class="hint small">Expected goals per 60 minutes. Rank 1 is best.</p>
+      <div id="special"></div>
+    </section>
+  </div>
+  <section class="card">
+    <h3>Where the chances come from at 5v5</h3>
+    <p class="hint small">Share of expected goals from each area, with the league's share below it</p>
+    <div class="two rinks">
+      <figure><figcaption id="for-title"></figcaption><div id="rink-for"></div></figure>
+      <figure><figcaption id="against-title"></figcaption><div id="rink-against"></div></figure>
+    </div>
+    <p class="legend"><span class="key more"></span>More than the league <span class="key less"></span>Less than the league</p>
+  </section>
+  <section class="card">
+    <h3>Shooters to watch</h3>
+    <p class="hint small">Most expected goals this season, in all situations. Attempts are goals, saves and misses.</p>
+    <div id="shooters"></div>
+  </section>
+  <section class="card">
+    <h3>Goalies</h3>
+    <p class="hint small">All situations. Goals saved above expected (GSAx) compares goals allowed with what an average goalie would allow on the same shots.</p>
+    <div id="goalies"></div>
+    <p id="starters" class="after"></p>
+  </section>
+  <div class="two">
+    <section class="card"><h3>Form</h3><p id="form"></p></section>
+    <section class="card"><h3>This season against Chicago</h3><ul id="meetings" class="lines"></ul></section>
+  </div>
+</article>

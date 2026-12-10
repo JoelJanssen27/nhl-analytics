@@ -92,3 +92,17 @@ test_that("the shot value page warns that blocks aren't a fair comparison", {
   expect_match(page_text(dir, "shot-value.html"), "not matched for distance")
   expect_length(page_data(dir, "shot-value.html")$shot_value$matched, 3)
 })
+
+test_that("every opponent can be picked, with or without a game left", {
+  results <- read_results(file.path(root, "data/results"))
+  d <- page_data(build_to_temp(), "prescouts.html")$prescout
+  expect_setequal(names(d$opponents), setdiff(names(TEAM_NAMES), HOME_TEAM))
+  results$prescout["next_opponent"] <- list(NULL)
+  results$prescout$opponents <- lapply(results$prescout$opponents, function(o) { o$upcoming <- list(); o })
+  dir <- build_to_temp(results = results)
+  expect_length(page_data(dir, "prescouts.html")$prescout$opponents$WPG$upcoming, 0)
+  text <- page_text(dir, "prescouts.html")
+  expect_match(text, "No games left on the schedule")
+  expect_match(text, "Early in the season")
+  expect_match(text, "keys use this season's raw numbers")
+})
