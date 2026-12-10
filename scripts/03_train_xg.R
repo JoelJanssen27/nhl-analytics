@@ -1,4 +1,5 @@
 # Step 3: train and test the expected-goals model, then score every shot.
+# With --score-only, the saved model scores this season's shots and nothing is retrained.
 library(data.table)
 for (f in list.files("R", "\\.R$", full.names = TRUE)) source(f)
 
@@ -6,7 +7,21 @@ TEST <- "20252026"
 MIN_GAIN <- 0.0005 # log loss xgboost must beat logistic by to be worth the complexity
 
 load_table <- function(name, s) readRDS(file.path("data/processed", paste0(name, "_", s, ".rds")))
-feats <- sapply(SEASONS, function(s) add_features(load_table("shots", s), load_table("events", s)), simplify = FALSE)
+make_features <- function(s) add_features(load_table("shots", s), load_table("events", s))
+score <- function(s, model, features) {
+  f <- copy(features) # the original is still needed as training data
+  f[, xg := predict_xg(model, f)]
+  saveRDS(f, file.path("data/processed", paste0("shots_xg_", s, ".rds")), compress = "xz")
+  cat(sprintf("%s: %d shots scored, %d without xG, xG/goals %.3f\n", s, f[, sum(!is.na(xg))], f[, sum(is.na(xg))],
+              f[usable == TRUE, sum(xg) / sum(outcome == "goal")]))
+}
+
+if ("--score-only" %in% commandArgs(trailingOnly = TRUE)) {
+  score(CURRENT, readRDS("data/models/xg_current.rds"), make_features(CURRENT))
+  quit(save = "no")
+}
+
+feats <- sapply(SEASONS, make_features, simplify = FALSE)
 
 # 1. Held-out test: train on the two earlier seasons, test on 2025-26.
 train <- rbindlist(feats[setdiff(FULL, TEST)])
@@ -39,16 +54,9 @@ print(gates)
 if (!all(gates)) stop("Model failed its test: ", paste(names(gates)[!gates], collapse = "; "))
 
 # 3. Score past seasons with a model that never saw them, and this season with all three.
-score <- function(s, model) {
-  f <- copy(feats[[s]]) # feats is still needed as training data
-  f[, xg := predict_xg(model, f)]
-  saveRDS(f, file.path("data/processed", paste0("shots_xg_", s, ".rds")), compress = "xz")
-  cat(sprintf("%s: %d shots scored, %d without xG, xG/goals %.3f\n", s, f[, sum(!is.na(xg))], f[, sum(is.na(xg))],
-              f[usable == TRUE, sum(xg) / sum(outcome == "goal")]))
-}
-for (s in FULL) score(s, fit_xg(rbindlist(feats[setdiff(FULL, s)]), chosen))
+for (s in FULL) score(s, fit_xg(rbindlist(feats[setdiff(FULL, s)]), chosen), feats[[s]])
 final <- fit_xg(rbindlist(feats[FULL]), chosen)
-score(CURRENT, final)
+score(CURRENT, final, feats[[CURRENT]])
 
 dir.create("data/models", showWarnings = FALSE)
 saveRDS(final, "data/models/xg_current.rds")
