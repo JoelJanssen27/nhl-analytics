@@ -1,5 +1,7 @@
 # NHL analytics
 
+**Live site:** https://joel-nhl-analytics.pages.dev
+
 A team analyst's toolkit, rebuilt on public NHL data by Joel Janssen.
 
 It downloads the NHL's public play-by-play, turns it into shot, game and ice-time tables,
