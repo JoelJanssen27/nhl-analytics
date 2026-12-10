@@ -82,4 +82,7 @@ jobs:
             echo "::warning::No Cloudflare token yet, so the site was built but not published."
             exit 0
           fi
-          npx --yes wrangler@4.172.1 pages deploy site --project-name "$(jq -r .cloudflare_project site_config.json)" --branch main --commit-dirty=true
+          project=$(jq -r .cloudflare_project site_config.json)
+          # Only the first publish needs to create the project. After that this step says it exists and moves on.
+          npx --yes wrangler@4.172.1 pages project create "$project" --production-branch main || echo "Using the existing project."
+          npx --yes wrangler@4.172.1 pages deploy site --project-name "$project" --branch main --commit-dirty=true
