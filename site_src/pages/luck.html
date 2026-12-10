@@ -1,0 +1,28 @@
+<h1>Luck vs Skill</h1>
+<p class="lede">Expected goals (xG) say how many goals a set of chances would usually produce. The gap between real goals and expected goals is part skill, part luck. This page splits the two.</p>
+<div id="early" class="notice" hidden>Too early in the season to separate luck from skill. This page fills in once the typical team has played 10 games.</div>
+<div id="luck">
+  <section class="card">
+    <div class="controls">
+      <div id="group" class="switch" role="group" aria-label="Show"></div>
+      <div id="order" class="switch" role="group" aria-label="Order"></div>
+    </div>
+    <h2 id="heading"></h2>
+    <p id="what" class="hint"></p>
+    <div class="controls">
+      <label class="field">Find a name or team <input id="search" type="search" autocomplete="off"></label>
+      <label class="check"><input id="chicago" type="checkbox"> Chicago only</label>
+      <label class="check" id="small-box"><input id="small" type="checkbox"> <span id="small-label"></span></label>
+    </div>
+    <p class="legend"><span class="key skill"></span>Likely to last <span class="key luck"></span>Likely luck</p>
+    <div id="table"></div>
+    <p id="count" class="hint after" role="status"></p>
+  </section>
+</div>
+<section class="card">
+  <h2>How much carries over?</h2>
+  <p>I compared the first half of each of the last three seasons with the second half. A score of 1.00 would mean the gap repeats perfectly. A score of 0 would mean the first half tells you nothing.</p>
+  <div id="carry"></div>
+  <p class="after">The scores are all low, so most of any gap is expected to fade. The last column shows how many attempts it takes before I'd credit someone with half of their gap.</p>
+  <p class="hint">Attempts here are goals, saves and misses. Blocked shots aren't counted.</p>
+</section>

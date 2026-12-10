@@ -1,6 +1,6 @@
 :root {
   --bg: #f8f5ef; --band: #f0eadf; --surface: #fdfcf9; --ink: #1b1d21; --muted: #5f646d; --line: #ddd5c6;
-  --accent: #96723a; --accent-ink: #7a5b2c; --good: #2a6fa8; --bad: #b4532a;
+  --accent: #96723a; --accent-ink: #7a5b2c; --good: #2a6fa8; --bad: #b4532a; --luck: #b8863b;
   --serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
   --sans: "Inter", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
 }
@@ -64,6 +64,40 @@ figcaption small { display: block; font: 400 14px/1.5 var(--sans); color: var(--
 .target { fill: transparent; }
 .hit { cursor: default; outline: none; }
 .hit:hover .dot, .hit:focus-visible .dot { stroke: var(--ink); }
+
+.hit:focus-visible { outline: 2px solid var(--accent); }
+figure { margin: 0; }
+.row, .value { font: 400 14px var(--sans); fill: var(--ink); }
+.row.home { font-weight: 600; }
+.value { font-weight: 500; font-variant-numeric: tabular-nums; }
+.bar-mark { fill: var(--good); }
+.bar-mark.home { fill: var(--accent); }
+.range { stroke: var(--good); stroke-width: 2; stroke-linecap: round; }
+.range.home { stroke: var(--accent); }
+.dot.main { fill: var(--good); }
+.split { display: inline-block; vertical-align: middle; }
+.split .skill, .key.skill { fill: var(--good); background: var(--good); }
+.split .luck, .key.luck { fill: var(--luck); background: var(--luck); }
+.split .skill { stroke: var(--surface); stroke-width: 1; }
+.legend { font-size: 15px; margin-bottom: 6px; }
+.key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin: 0 7px 0 0; vertical-align: -1px; }
+.key + .key, .legend .key:not(:first-child) { margin-left: 18px; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; margin: 0 0 18px; }
+.switch { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.switch button { font: 500 15px var(--sans); min-height: 42px; padding: 0 15px; border: 0; background: var(--surface); color: var(--muted); cursor: pointer; }
+.switch button + button { border-left: 1px solid var(--line); }
+.switch button:hover { color: var(--ink); }
+.switch button:focus-visible { outline-offset: -3px; }
+.switch [aria-pressed="true"] { background: var(--ink); color: #fdfbf7; }
+.switch [aria-pressed="true"]:hover { color: #fdfbf7; }
+.field, .check { font-size: 15px; display: inline-flex; align-items: center; gap: 9px; min-height: 42px; }
+.field { flex-wrap: wrap; }
+.field input, .field select { font: 16px var(--sans); color: var(--ink); min-height: 42px; padding: 6px 12px; border: 1px solid #a79d8a; border-radius: 8px; background: #fff; }
+.check input { width: 20px; height: 20px; accent-color: var(--accent-ink); }
+.more-rows { font: 500 15px var(--sans); min-height: 42px; padding: 0 16px; margin-top: 16px; border: 1px solid #a79d8a; border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; }
+.more-rows:hover { background: var(--band); }
+td small, th small { color: var(--muted); font-weight: 400; font-size: 13px; }
 
 .scroll { overflow-x: auto; margin: 0 -22px; padding: 0 22px; }
 table { border-collapse: collapse; width: 100%; font-size: 15px; font-variant-numeric: tabular-nums; }

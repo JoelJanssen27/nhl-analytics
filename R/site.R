@@ -75,8 +75,8 @@ findings <- function(results) {
   gap <- results$shot_value$matched
   gap <- gap[gap$window == results$shot_value$window, ]
   value <- sprintf(
-    paste("In the next %d seconds at 5v5, a shot that gets saved leads to %.1f more expected goals per 100 attempts than one",
-          "that misses the net from the same distance."), as.integer(gap$window), gap$gap)
+    paste("Over the next %d seconds at 5v5, 100 saved shots leave a team %.1f expected goals better off than 100 shots",
+          "that miss the net from the same distance."), as.integer(gap$window), gap$gap)
 
   sk <- results$luck$skaters
   luck <- if (isTRUE(results$luck$enough_games) && is.data.frame(sk)) {

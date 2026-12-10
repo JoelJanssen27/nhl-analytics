@@ -65,3 +65,30 @@ test_that("nothing private or trademarked is published", {
     expect_false(grepl("private-draft|assets\\.nhle\\.com|<img[^>]+src=\"http|C:/", read_page(dir, f), ignore.case = TRUE), label = f)
   }
 })
+
+# What a reader sees in a page: its template, without the data block or the scripts.
+page_text <- function(dir, file) {
+  html <- sub('<script type="application/json".*?</script>', "", read_page(dir, file), perl = TRUE)
+  gsub("\\s+", " ", gsub("<[^>]+>", " ", html))
+}
+page_data <- function(dir, file) {
+  json <- regmatches(read_page(dir, file), regexec('id="data">(.*?)</script>', read_page(dir, file), perl = TRUE))[[1]][2]
+  jsonlite::fromJSON(json, simplifyVector = FALSE)
+}
+
+test_that("the luck page says what it counts and has a note for early in the season", {
+  dir <- build_to_temp()
+  text <- page_text(dir, "luck.html")
+  expect_match(text, "Too early in the season")
+  expect_match(text, "goals, saves and misses")
+  d <- page_data(dir, "luck.html")
+  expect_equal(d$luck$scope$teams, "5v5")
+  expect_equal(d$luck$scope$skaters, "even strength")
+  expect_length(d$luck$teams, 32)
+})
+
+test_that("the shot value page warns that blocks aren't a fair comparison", {
+  dir <- build_to_temp()
+  expect_match(page_text(dir, "shot-value.html"), "not matched for distance")
+  expect_length(page_data(dir, "shot-value.html")$shot_value$matched, 3)
+})

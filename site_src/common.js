@@ -23,16 +23,24 @@ function signed(n, digits = 1) {
   if (Number(text.replace(/,/g, "")) === 0) return text;
   return (n > 0 ? "+" : "−") + text;
 }
+const percent = (n, digits = 1) => missing(n) ? "–" : `${fmt(n * 100, digits)}%`;
+const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+const list = (v) => v === null || v === undefined ? [] : [].concat(v);
+// Lower case without accents, so "stutzle" finds Stützle.
+const plainText = (text) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 const teamName = (abbrev) => DATA.teams[abbrev] || abbrev;
 const seasonName = (code) => `${String(code).slice(0, 4)}-${String(code).slice(6)}`;
 
-// columns: key, label, num, text(row), sortBy(row), title, low (smaller is better, so sort it first)
+// columns: key, label, num, text(row) giving text or a node, sortBy(row), title, class, low (smaller is better, so sort it first)
+// options: sort, down, mark(row), label, limit (rows shown before "Show more")
 function sortableTable(target, columns, rows, options = {}) {
   let by = options.sort || columns[0].key;
   let down = options.down || false;
   const value = (col, row) => (col.sortBy ? col.sortBy(row) : row[col.key]);
   const body = el("tbody");
-  const heads = columns.map((col) => el("th", { scope: "col", class: col.num ? "num" : null },
+  let shown = options.limit || Infinity;
+  const more = el("button", { type: "button", class: "more-rows", onclick: () => { shown += 50; draw(); } }, "Show more");
+  const heads = columns.map((col) => el("th", { scope: "col", class: [col.num && "num", col.class].filter(Boolean).join(" ") || null },
     el("button", { type: "button", title: col.title, onclick: () => {
       if (by === col.key) down = !down;
       else { by = col.key; down = Boolean(col.num) && !col.low; }
@@ -50,14 +58,28 @@ function sortableTable(target, columns, rows, options = {}) {
       if (columns[i].key === by) th.setAttribute("aria-sort", down ? "descending" : "ascending");
       else th.removeAttribute("aria-sort");
     });
-    body.replaceChildren(...sorted.map((row) => el("tr", { class: options.mark && options.mark(row) ? "marked" : null },
+    more.hidden = sorted.length <= shown;
+    body.replaceChildren(...sorted.slice(0, shown).map((row) => el("tr", { class: options.mark && options.mark(row) ? "marked" : null },
       columns.map((c, i) => el(i === 0 ? "th" : "td", { class: c.num ? "num" : null, scope: i === 0 ? "row" : null },
         c.text ? c.text(row) : missing(row[c.key]) ? "–" : String(row[c.key]))))));
   }
   draw();
   target.replaceChildren(el("div", { class: "scroll", tabindex: "0", role: "region", "aria-label": options.label || "Table" },
-    el("table", {}, el("thead", {}, el("tr", {}, heads)), body)));
-  return { update(next) { rows = next; draw(); } };
+    el("table", {}, el("thead", {}, el("tr", {}, heads)), body)), more);
+  return { update(next) { rows = next; shown = options.limit || Infinity; draw(); } };
+}
+
+// A row of buttons where one is always on.
+function segmented(target, choices, start, change) {
+  const state = { value: start };
+  const buttons = choices.map(([key, label]) => el("button", { type: "button", onclick: () => { pick(key); change(key); } }, label));
+  const pick = (key) => {
+    state.value = key;
+    buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(choices[i][0] === key)));
+  };
+  pick(start);
+  target.replaceChildren(...buttons);
+  return state;
 }
 
 // One tooltip, shown by mouse, touch or keyboard focus.
@@ -102,4 +124,28 @@ function ticks([from, to], step) {
   const out = [];
   for (let i = Math.ceil(from / step - 1e-9); i * step <= to + 1e-9; i++) out.push(Math.round(i * step * 1e6) / 1e6);
   return out;
+}
+
+// Horizontal bars from zero. rows: name, value, text, tip, home
+function hbars(box, width, rows, label, options = {}) {
+  const row = options.row || 34, left = options.left || 84, gap = 64;
+  const low = Math.min(0, ...rows.map((r) => r.value)), high = Math.max(0, ...rows.map((r) => r.value));
+  const x = scale([low, high], [left + (low < 0 ? gap : 0), width - (high > 0 ? gap : 8)]);
+  const c = svg(width, rows.length * row + 4, label);
+  rows.forEach((r, i) => {
+    const y = i * row + 2, a = x(Math.min(0, r.value)), b = x(Math.max(0, r.value)), up = r.value >= 0;
+    const w = Math.max(b - a, 1), q = Math.min(4, w), h = Math.min(20, row - 10), t = y + (row - h) / 2;
+    // Rounded at the end that carries the value, square at zero.
+    const shape = up ? `M${a},${t}h${w - q}q${q},0 ${q},${q}v${h - 2 * q}q0,${q} ${-q},${q}h${q - w}z`
+      : `M${b},${t}h${q - w}q${-q},0 ${-q},${q}v${h - 2 * q}q0,${q} ${q},${q}h${w - q}z`;
+    const g = s("g", { class: "hit", tabindex: "0", role: "img", "aria-label": `${r.name}: ${r.text}` },
+      s("rect", { x: 0, y, width, height: row, class: "target" }),
+      s("text", { x: 0, y: y + row / 2 + 4, class: r.home ? "row home" : "row" }, r.name),
+      s("path", { d: shape, class: r.home ? "bar-mark home" : "bar-mark" }),
+      s("text", { x: up ? b + 8 : a - 8, y: y + row / 2 + 4, class: "value", "text-anchor": up ? "start" : "end" }, r.text));
+    if (r.tip) tooltip(g, r.tip);
+    c.append(g);
+  });
+  c.append(s("line", { x1: x(0), x2: x(0), y1: 0, y2: rows.length * row + 4, class: "axis" }));
+  box.replaceChildren(c);
 }
