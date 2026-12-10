@@ -1,6 +1,6 @@
 shot_at <- function(x = 60, y = 0, type = "wrist", t = 100, id = 2L, ...) {
   data.table(game_id = 1L, sort_order = id, period = 1L, t = t, team = "CHI", is_home = TRUE, x = x, y = y,
-             shot_type = type, label = "5v5", empty_net = FALSE, penalty_shot = FALSE, score_diff = 0, ...)
+             shot_type = type, label = "5v5", empty_net = FALSE, own_empty = FALSE, penalty_shot = FALSE, score_diff = 0, ...)
 }
 event <- function(id, t, type, team = "CHI", x = 60, y = 0, period = 1L) {
   data.table(game_id = 1L, sort_order = id, period = period, t = t, type = type, team = team, x = x, y = y)
@@ -65,5 +65,7 @@ test_that("odd shots are kept, in order, and marked", {
   penalty <- shot_at()
   penalty[, penalty_shot := TRUE]
   expect_false(add_features(penalty, no_events)$usable)
+  # every shot logged without a type is a goal, so the gap itself gives the answer away
+  expect_false(add_features(shot_at(type = NA_character_), no_events)$usable)
   expect_equal(as.character(add_features(shot_at(type = "cradle"), no_events)$shot_type_f), "other")
 })

@@ -1,7 +1,7 @@
 # Fit, score and test expected-goals models.
 
 # Yes/no and whole-number features shared by both models; shot type is added as one column per type.
-MODEL_FLAGS <- c("rebound", "rush", "skater_diff", "score_state", "is_home", "empty_net")
+MODEL_FLAGS <- c("rebound", "rush", "skater_diff", "score_state", "is_home", "empty_net", "own_empty")
 
 type_columns <- function(f) {
   m <- vapply(SHOT_TYPES, function(s) as.numeric(f$shot_type_f == s), numeric(nrow(f)))

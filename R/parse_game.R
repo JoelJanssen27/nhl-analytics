@@ -76,25 +76,28 @@ parse_shots <- function(game) {
     opp = ifelse(is_home, game$awayTeam$abbrev, game$homeTeam$abbrev), is_home,
     shooter_id = player_id, goalie_id = ifelse(empty_net, NA_integer_, goalie_id),
     outcome = unname(SHOT_OUTCOMES[type]), x, y,
-    shot_type = ifelse(is.na(shot_type), "other", shot_type),
-    label = strength$label, sit = strength$sit, empty_net = empty_net, penalty_shot = penalty_shot,
+    shot_type,
+    label = strength$label, sit = strength$sit, empty_net = empty_net,
+    own_empty = strength$own_empty & !penalty_shot, penalty_shot = penalty_shot,
     score_diff = ifelse(is_home, home_lead, -home_lead)
   )]
 }
 
 # Seconds each team spent at each strength. The feed gives the strength only at events,
 # so each gap is split evenly between the strength before it and the strength after it.
+# pulled marks time with either goalie out: the label alone would count 6v5 as 5v5.
 parse_toi <- function(game) {
   ev <- parse_events(game)[period_type != "SO" & !is.na(code) & !code %in% PENALTY_SHOT_CODES, .(t, code)]
   n <- nrow(ev)
   gap <- pmax(diff(ev$t), 0)
   pieces <- data.table::data.table(code = c(ev$code[-n], ev$code[-1]), seconds = c(gap, gap) / 2)
   side <- function(is_home, team) {
-    pieces[, .(game_id = as.integer(game$id), team = team,
-               label = strength_for(code, rep(is_home, .N))$label, seconds)]
+    strength <- strength_for(pieces$code, rep(is_home, nrow(pieces)))
+    pieces[, .(game_id = as.integer(game$id), team = team, label = strength$label,
+               pulled = strength$own_empty | strength$opp_empty, seconds)]
   }
   both <- rbind(side(TRUE, game$homeTeam$abbrev), side(FALSE, game$awayTeam$abbrev))
-  both[, .(seconds = sum(seconds)), by = .(game_id, team, label)][seconds > 0]
+  both[, .(seconds = sum(seconds)), by = .(game_id, team, label, pulled)][seconds > 0]
 }
 
 parse_game_row <- function(game) {

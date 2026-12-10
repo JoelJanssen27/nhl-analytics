@@ -29,12 +29,13 @@ add_features <- function(shots, events) {
   f[, `:=`(
     distance = sqrt((NET_X - x)^2 + y^2),
     angle = atan2(abs(y), NET_X - x) * 180 / pi,
-    shot_type_f = factor(fifelse(shot_type %in% SHOT_TYPES, shot_type, "other"), levels = SHOT_TYPES),
+    shot_type_f = factor(fifelse(shot_type %in% c(SHOT_TYPES, NA), shot_type, "other"), levels = SHOT_TYPES),
     rebound = fcoalesce(rebound, FALSE),
     rush = fcoalesce(rush, FALSE),
     skater_diff = as.integer(substr(label, 1, 1)) - as.integer(substr(label, 3, 3)),
     score_state = pmin(pmax(score_diff, -3), 3),
-    usable = !penalty_shot & !is.na(x) & !is.na(y)
+    # The feed only leaves the shot type out on goals, so training on those would leak the answer.
+    usable = !penalty_shot & !is.na(x) & !is.na(y) & !is.na(shot_type)
   )]
   f[]
 }

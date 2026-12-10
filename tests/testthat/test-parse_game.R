@@ -60,7 +60,7 @@ test_that("both teams get the same total time, equal to game length", {
   t <- parse_toi(g2)[, .(s = sum(seconds)), by = team]
   expect_equal(nrow(t), 2)
   expect_equal(t$s, c(3600, 3600), tolerance = 0.01)
-  toi <- parse_toi(g2)
+  toi <- parse_toi(g2)[, .(seconds = sum(seconds)), by = .(team, label)]
   expect_equal(toi[team == "CHI" & label == "5v4", seconds], toi[team == "PIT" & label == "4v5", seconds])
 })
 
@@ -71,7 +71,7 @@ test_that("a shot without coordinates or type is kept", {
   s <- parse_shots(g)
   expect_equal(nrow(s), nrow(parse_shots(g1)))
   expect_equal(s[is.na(x), .N], 1L)
-  expect_equal(s[is.na(x)]$shot_type, "other")
+  expect_true(is.na(s[is.na(x)]$shot_type))
 })
 
 test_that("empty-net shots carry no goalie", {
@@ -84,4 +84,14 @@ test_that("players come with a name, team and position", {
   expect_equal(nrow(p), 40)
   expect_setequal(unique(p$team), c("CHI", "PIT"))
   expect_equal(p[player_id == 8481519L, .(team, position)], data.table(team = "CHI", position = "G"))
+})
+
+test_that("pulled-goalie play is kept apart from true 5v5", {
+  toi <- parse_toi(g1) # Nashville pulled its goalie late
+  expect_gt(toi[team == "NSH" & label == "5v5" & pulled == TRUE, seconds], 0)
+  expect_equal(toi[team == "NSH" & pulled == TRUE, sum(seconds)], toi[team == "TBL" & pulled == TRUE, sum(seconds)])
+  s <- parse_shots(g1)
+  expect_gt(s[team == "NSH" & own_empty == TRUE, .N], 0)
+  expect_equal(s[team == "TBL", sum(own_empty)], 0)
+  expect_false(any(s[penalty_shot == TRUE]$own_empty))
 })

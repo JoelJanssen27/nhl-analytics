@@ -12,7 +12,9 @@ for (s in SEASONS) {
   have <- if (file.exists(table_path("game_rows", s))) readRDS(table_path("game_rows", s))$game_id else integer()
   new <- setdiff(games$game_id, have)
   missing <- new[!file.exists(raw_path(new))]
-  if (length(missing)) stop(s, ": not downloaded: ", paste(missing, collapse = ", "))
+  late <- games[game_id %in% missing & !may_wait(date), game_id]
+  if (length(late)) stop(s, ": not downloaded: ", paste(late, collapse = ", "))
+  new <- setdiff(new, missing) # recent games the NHL hasn't finished posting
   if (length(new)) {
     parsed <- lapply(new, function(id) {
       game <- read_game(raw_path(id))
@@ -35,13 +37,13 @@ realtime <- official_report("realtime", CHECK_SEASON)
 goals <- official_report("goalsforbystrength", CHECK_SEASON)
 pp <- official_report("powerplaytime", CHECK_SEASON)
 pk <- official_report("penaltykilltime", CHECK_SEASON)
-seconds_at <- function(strength) toi[label == strength, .(value = sum(seconds)), by = team]
+seconds_at <- function(strength, keep = TRUE) toi[keep & label == strength, .(value = sum(seconds)), by = team]
 
 checks <- list(
   "Shots on goal" = compare_totals(shots[outcome != "miss", .(value = .N), by = team], realtime[, .(team, value = shots)], 0.005),
   "Missed shots" = compare_totals(shots[outcome == "miss", .(value = .N), by = team], realtime[, .(team, value = missedShots)], 0.02),
   "Goals" = compare_totals(shots[outcome == "goal", .(value = .N), by = team], goals[, .(team, value = goalsFor)], 0.005),
-  "5v5 time" = compare_totals(seconds_at("5v5"), realtime[, .(team, value = timeOnIcePerGame5v5 * gamesPlayed)], 0.04),
+  "5v5 time" = compare_totals(seconds_at("5v5", !toi$pulled), realtime[, .(team, value = timeOnIcePerGame5v5 * gamesPlayed)], 0.01),
   "5v4 time" = compare_totals(seconds_at("5v4"), pp[, .(team, value = timeOnIce5v4)], 0.05),
   "4v5 time" = compare_totals(seconds_at("4v5"), pk[, .(team, value = timeOnIce4v5)], 0.05)
 )

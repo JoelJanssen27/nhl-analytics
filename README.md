@@ -21,18 +21,18 @@ Rscript tests/testthat.R
 ## How good is the expected-goals model?
 
 Trained on 2023-24 and 2024-25, then tested on 2025-26, a season it had never seen
-(111,066 unblocked shots with a goalie in net):
+(111,042 unblocked shots with a goalie in net):
 
 | Model | Log loss (lower is better) | AUC | xG / actual goals |
 |---|---|---|---|
-| Same chance for every shot | 0.2489 | 0.500 | 0.98 |
-| Logistic regression | 0.2251 | 0.743 | 1.06 |
-| **Gradient-boosted trees (used)** | **0.2227** | **0.750** | **1.05** |
+| Same chance for every shot | 0.2484 | 0.500 | 0.98 |
+| Logistic regression | 0.2245 | 0.744 | 1.06 |
+| **Gradient-boosted trees (used)** | **0.2221** | **0.750** | **1.05** |
 
 It expects about 5% too many goals in 2025-26. The NHL logged more shots from in tight that season and
-has labeled more shots as "snap" each year, so later steps scale xG to league goals within each season.
+has labeled more shots as "snap" each year, so later steps will scale xG to league goals within each season.
 
 Each past season is scored by a model trained on the other two, so no shot is graded by a model that saw it.
 
 The same season's totals for all 32 teams were compared with the NHL's own reports: goals match exactly,
-shots on goal are within 0.2%, misses within 0.6%, and time at 5v5, 5v4 and 4v5 within 4%.
+shots on goal are within 0.2%, misses and 5v5 time within 0.6%, and power play and penalty kill time within 4%.

@@ -4,7 +4,7 @@ simulated_features <- function(n) {
     game_id = rep(seq_len(n / 100), each = 100), distance = runif(n, 3, 70), angle = runif(n, 0, 80),
     shot_type_f = factor(sample(SHOT_TYPES[1:4], n, TRUE), levels = SHOT_TYPES),
     rebound = runif(n) < 0.07, rush = runif(n) < 0.1, skater_diff = sample(-1:1, n, TRUE),
-    score_state = sample(-3:3, n, TRUE), is_home = runif(n) < 0.5, empty_net = runif(n) < 0.01, usable = TRUE
+    score_state = sample(-3:3, n, TRUE), is_home = runif(n) < 0.5, empty_net = runif(n) < 0.01, own_empty = runif(n) < 0.03, usable = TRUE
   )
   d[, outcome := ifelse(runif(n) < plogis(-0.8 - 0.06 * distance + 0.6 * rebound), "goal", "miss")]
   d[]

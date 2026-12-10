@@ -38,8 +38,34 @@ season_games <- function(season, get = nhl_get) {
 is_finished <- function(state) state %in% c("OFF", "FINAL")
 
 raw_path <- function(game_id, dir = "data/raw") {
+  if (!length(game_id)) return(character())
   start <- as.integer(substr(as.character(game_id), 1, 4))
   file.path(dir, paste0(start, start + 1L), paste0(game_id, ".json.gz"))
+}
+
+# What is wrong with a downloaded game, or NULL if it is whole: finished, played to the end,
+# and with every goal in the final score present.
+incomplete_reason <- function(game) {
+  if (!isTRUE(is_finished(game$gameState))) return("not finished")
+  types <- vapply(game$plays, function(p) p$typeDescKey, character(1))
+  if (!"game-end" %in% types) return("play-by-play stops early")
+  live_goal <- types == "goal" & vapply(game$plays, function(p) p$periodDescriptor$periodType != "SO", logical(1))
+  by <- vapply(game$plays[live_goal], function(p) p$details$eventOwnerTeamId, numeric(1))
+  found <- c(sum(by == game$homeTeam$id), sum(by == game$awayTeam$id))
+  final <- c(game$homeTeam$score, game$awayTeam$score)
+  # The shootout winner is credited with one extra goal.
+  if (identical(game$gameOutcome$lastPeriodType, "SO")) final <- rep(min(final), 2)
+  if (!all(found == final)) return("goals do not match the final score")
+  NULL
+}
+
+# The feed can lag behind the schedule, so a recent game may be incomplete for a few days.
+may_wait <- function(date, today = Sys.Date()) today - date <= 3
+
+games_to_fetch <- function(games, parsed = integer(), dir = "data/raw") {
+  ids <- games$game_id[is_finished(games$state)]
+  ids <- setdiff(ids, parsed)
+  ids[!file.exists(raw_path(ids, dir))]
 }
 
 # Download one finished game, once. Nothing is cached unless the game is complete.
@@ -50,8 +76,12 @@ fetch_game <- function(game_id, dir = "data/raw", get = nhl_get) {
     get(paste0(NHL_WEB, "/gamecenter/", game_id, "/play-by-play")),
     error = function(e) stop("Game ", game_id, ": ", conditionMessage(e), call. = FALSE)
   )
-  if (!isTRUE(is_finished(game$gameState)) || length(game$plays) == 0) {
-    stop("Game ", game_id, " is not finished or has no plays", call. = FALSE)
+  if (!identical(as.integer(game$id), as.integer(game_id))) {
+    stop("Game ", game_id, ": the feed sent game ", game$id, call. = FALSE)
+  }
+  reason <- incomplete_reason(game)
+  if (!is.null(reason)) {
+    stop(errorCondition(paste0("Game ", game_id, ": ", reason), class = "game_not_ready"))
   }
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
   part <- paste0(path, ".part")
