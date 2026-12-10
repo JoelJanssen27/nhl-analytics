@@ -46,3 +46,16 @@ write_result("shot_value", value, through)
 cat("\nShot value: xG per 100 attempts in the next 20 s\n")
 print(value$outcomes, digits = 3); print(value$matched, digits = 3); print(value$by_area[order(area, outcome)], digits = 3)
 print(value$chicago, digits = 3); print(value$chicago_mix, digits = 3)
+
+wins <- build_wins(past)
+write_result("wins", wins, through_date(past[[length(past)]]))
+cat("\nWhat wins games\n")
+for (m in wins[c("headline", "with_finishing")]) {
+  cat(sprintf("%d test games: %.1f%% right, always picking home %.1f%%\n", m$games, 100 * m$accuracy, 100 * m$home_accuracy))
+  print(m$effects, digits = 3)
+}
+trust <- build_trust(past)
+write_result("trust", trust, through_date(past[[length(past)]]))
+cat("\nWhich stats to trust\n")
+print(trust$stats[, .(label, split_half, next_half_points, verdict, rink_gap, scorer_bias)], digits = 2)
+print(trust$rinks, digits = 2)
