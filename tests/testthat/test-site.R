@@ -106,3 +106,21 @@ test_that("every opponent can be picked, with or without a game left", {
   expect_match(text, "Early in the season")
   expect_match(text, "keys use this season's raw numbers")
 })
+
+test_that("the goalie page explains its number and what it counts", {
+  dir <- build_to_temp()
+  text <- page_text(dir, "goalies.html")
+  expect_match(text, "Goals saved above expected \\(GSAx\\)")
+  expect_match(text, "shots on goal")
+  expect_true(length(page_data(dir, "goalies.html")$goalies$goalies) >= 1)
+})
+
+test_that("the studies page doesn't oversell what it found", {
+  dir <- build_to_temp()
+  text <- page_text(dir, "studies.html")
+  expect_match(text, "not causes")
+  expect_match(text, "not forecasts")
+  d <- page_data(dir, "studies.html")
+  expect_length(d$trust$stats, 12)
+  expect_true(length(d$wins$headline$effects) > 0)
+})

@@ -195,3 +195,21 @@ tbody .marked > *, tbody .marked:hover > * { background: #f3ebdc; font-weight: 6
   .lines li { padding: 0; }
   .foot { padding: 4px 0 0; }
 }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px 20px; margin: 4px 0 24px; }
+.stat { display: grid; border-left: 3px solid var(--line); padding-left: 13px; }
+.stat span, .stat small { font-size: 14px; color: var(--muted); }
+.stat b { font-weight: 600; font-size: 25px; line-height: 1.3; }
+.tag { display: inline-block; font: 500 13px/1.3 var(--sans); padding: 4px 9px; border-radius: 6px; background: var(--band); color: #4d4637; vertical-align: middle; }
+.tag.trust { background: #dfeaf3; color: #1d4f7a; }
+.tag.noise { background: #f6e2d9; color: #8a3b1b; }
+.line { fill: none; stroke: var(--good); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.goalie h3 { margin-top: 10px; }
+.goalie .two { margin: 18px 0 8px; }
+.goalie .two .scroll { margin: 0; padding: 0; }
+details { border-top: 1px solid var(--line); }
+summary { cursor: pointer; min-height: 46px; padding: 11px 0; font-weight: 500; }
+details[open] { padding-bottom: 12px; }
+.rules { padding-left: 20px; margin: 18px 0 14px; }
+.rules li { margin: 4px 0; }
+.rules b { font-weight: 600; }

@@ -59,8 +59,17 @@ build_goalies <- function(current, past, luck, get = nhl_get) {
 
   one <- function(g) {
     faced <- shots[goalie_id == g]
-    games <- merge(goalie_totals(faced, c("game_id", "date", "opp", "team")), goalie_log(g, season, get),
-                   by = "game_id", suffixes = c("", "_nhl"), all.x = TRUE)[order(date, game_id)]
+    ours <- goalie_totals(faced, c("game_id", "date", "opp", "team"))
+    # The NHL log can be a game ahead of our download; those games wait for the next update.
+    log <- goalie_log(g, season, get)[game_id %in% current$game_rows$game_id]
+    # A relief goalie can play without facing an attempt, so the log adds the games our shots can't show.
+    quiet <- log$game_id[!log$game_id %in% ours$game_id]
+    if (length(quiet)) {
+      side <- current$players[player_id == g & game_id %in% quiet, .(game_id, opp = team)]
+      added <- merge(current$game_rows[game_id %in% quiet, .(game_id, date, home, away)], side, by = "game_id")
+      ours <- rbind(ours, added[, .(game_id, date, opp, team = ifelse(opp == home, away, home), shots = 0L, goals = 0L, sxg = 0, gsax = 0)])
+    }
+    games <- merge(ours, log, by = "game_id", suffixes = c("", "_nhl"), all.x = TRUE)[order(date, game_id)]
     off <- games[!is.na(shots_nhl) & (shots != shots_nhl | goals != goals_nhl)]
     if (nrow(off)) {
       stop("Goalie ", g, ": our count does not match the NHL game log in game ", paste(off$game_id, collapse = ", "), call. = FALSE)

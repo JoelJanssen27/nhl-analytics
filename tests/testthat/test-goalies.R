@@ -83,3 +83,27 @@ test_that("a goalie's numbers are the same in his profile and in a pre-scout", {
   profile <- goalie_situations(d$shots)[goalie_id == as.integer(scouted$id) & situation == "All"]
   expect_equal(scouted[, .(shots, goals, sxg, gsax)], profile[, .(shots, goals, sxg, gsax)])
 })
+
+test_that("a relief goalie who faced no shot still gets the game, and a game we don't have yet is left out", {
+  d <- simulate_season()
+  luck <- list(carryover = data.table(group = "goalies_all", k = 3200))
+  ids <- unique(d$shots[opp == "CHI", game_id])
+  quiet <- ids[2]
+  d$shots <- d$shots[!(game_id == quiet & opp == "CHI")]
+  log <- d$shots[opp == "CHI", .(shotsAgainst = sum(outcome != "miss"), goalsAgainst = sum(outcome == "goal")), by = game_id]
+  row <- function(id, sa, ga, toi, started, decision) list(gameId = id, gamesStarted = started, decision = decision, toi = toi, shotsAgainst = sa, goalsAgainst = ga)
+  rows <- lapply(seq_len(nrow(log)), function(i) row(log$game_id[i], log$shotsAgainst[i], log$goalsAgainst[i], "60:00", 1L, "W"))
+  extra <- list(row(quiet, 0L, 0L, "10:30", 0L, NULL), row(2026029999L, 25L, 2L, "60:00", 1L, "W"))
+  g <- build_goalies(d, NULL, luck, function(url) list(gameLog = c(rows, extra)))$goalies[[1]]
+  expect_equal(g$gp, length(ids))
+  expect_equal(g$starts, length(ids) - 1L)
+  found <- g$games[date == as.character(d$game_rows[game_id == quiet, date])][shots == 0L]
+  expect_equal(nrow(found), 1L)
+  expect_equal(found$minutes, 10.5)
+  expect_equal(found$gsax, 0)
+  expect_equal(found$opponent, d$game_rows[game_id == quiet, ifelse(home == "CHI", away, home)])
+  expect_false(anyNA(g$games$running))
+
+  missed <- list(row(quiet, 20L, 2L, "60:00", 1L, "W"))
+  expect_error(build_goalies(d, NULL, luck, function(url) list(gameLog = c(rows, missed))), "does not match the NHL game log")
+})

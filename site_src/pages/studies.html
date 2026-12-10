@@ -1,0 +1,37 @@
+<h1>What Wins, What to Trust</h1>
+<p class="lede">Two questions a staff asks every week: which parts of a game go with winning it, and which stats say something real about a team? I tested both on three full seasons.</p>
+
+<section class="card">
+  <h2>What goes with winning</h2>
+  <figure>
+    <figcaption>Change in win chance<small>In percentage points from an even game, when a team is clearly better than usual in that stat and average in the rest. "Clearly better" means one standard deviation.</small></figcaption>
+    <div id="wins" class="chart"></div>
+  </figure>
+  <p id="wins-test" class="after"></p>
+  <p>These are links within the same game. They are not causes and not forecasts: they don't say that adding hits or blocks would win or lose a game.</p>
+  <p class="hint">Shots, hits, faceoffs, penalties and the other counts cover only the time when the score was tied, because teams that lead or trail play differently. Power play and penalty kill numbers cover the whole game. Shootout games are left out.</p>
+</section>
+
+<section class="card">
+  <h2>Which stats to trust</h2>
+  <p>A useful team stat should pass two tests. It should repeat: a team's odd-numbered games should look like its even-numbered games. And it should matter later: the first half of a season should line up with points in the second half. A score of 1.00 is a perfect match, and 0 is none.</p>
+  <div id="trust"></div>
+  <ul class="rules">
+    <li><b>Trust</b>: repeats at 0.50 or higher, and lines up with later points at 0.30 or higher.</li>
+    <li><b>Careful</b>: repeats to some degree, but misses one of those marks.</li>
+    <li><b>Noise</b>: repeats below 0.30.</li>
+  </ul>
+  <p class="hint">I set those marks before looking at the results. A minus sign in the last column means teams with more of it earned fewer points later. With only 96 team seasons, each score could be off by up to about 0.2 either way.</p>
+</section>
+
+<section class="card">
+  <h2>Do some rinks count differently?</h2>
+  <p>Hits, takeaways, giveaways and blocks are judged by a scorer in each building. I compared the totals in each team's home rink, for both teams, with the rinks it visited. Some gap always appears by chance, so the last column says whether the gap was bigger than chance explains.</p>
+  <div id="rinks"></div>
+  <p id="rinks-note" class="after"></p>
+</section>
+
+<section class="card">
+  <h2>Why not include goaltending and finishing?</h2>
+  <p id="circular"></p>
+</section>
