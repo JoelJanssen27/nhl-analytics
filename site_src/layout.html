@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{full_title}}</title>
+<meta name="description" content="{{description}}">
+<link rel="canonical" href="{{url}}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<link rel="stylesheet" href="/styles.css">
+{{scripts}}
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="/">{{site_name}}</a>
+    <span class="by">Built by <a href="{{portfolio_url}}" rel="author">{{author}}</a></span>
+  </div>
+  <nav class="menu" aria-label="Pages"><div class="wrap">
+{{menu}}
+  </div></nav>
+</header>
+<main id="main" class="wrap">
+{{content}}
+</main>
+<footer class="wrap foot">
+  <p>Data through {{through}}. Updated weekly during the season.</p>
+  <p>Data: public NHL play-by-play. Not affiliated with the NHL or any team.</p>
+  <p><a href="{{portfolio_url}}">Portfolio</a> <a href="{{linkedin_url}}">LinkedIn</a></p>
+</footer>
+{{data}}
+</body>
+</html>

@@ -1,0 +1,20 @@
+<h1>Team Ratings</h1>
+<p class="lede">How good is each team at 5v5? Expected goals (xG) measure the quality of chances: the odds that each shot becomes a goal. Teams that create more and allow less sit toward the top right.</p>
+<div id="early" class="notice" hidden>Too early in the season to rank teams. This page fills in once the typical team has played 10 games.</div>
+<div id="ratings">
+  <figure class="card">
+    <figcaption>Chances created and prevented, compared with an average team<small>Expected goals per 60 minutes at 5v5. Hover or tap a dot for details.</small></figcaption>
+    <div id="chart" class="chart"></div>
+  </figure>
+  <section class="card">
+    <h2>All 32 teams</h2>
+    <p class="hint">Net is offense plus defense. A team at +0.50 would be expected to come out half a goal ahead per 60 minutes at 5v5 against an average team. Select a heading to sort.</p>
+    <div id="table"></div>
+  </section>
+</div>
+<section class="card">
+  <h2>Do the ratings work?</h2>
+  <p>I tested them on <span id="test-season"></span>, a season that played no part in building them. Each rating used only earlier games to predict how many expected goals a team would create next.</p>
+  <div id="test"></div>
+  <p id="test-note" class="after"></p>
+</section>
