@@ -11,8 +11,12 @@ compare_totals <- function(ours, official, tolerance) {
 
 # One NHL team report for a regular season, with team abbreviations added.
 official_report <- function(report, season, get = nhl_get) {
-  filter <- utils::URLencode(sprintf("seasonId=%s and gameTypeId=2", season), reserved = TRUE)
-  rows <- get(sprintf("%s/team/%s?cayenneExp=%s&limit=-1", NHL_STATS, report, filter))$data
+  # The NHL rejects anything but the exact query its own stats page sends: paging, a sort and a season range.
+  encode <- function(x) utils::URLencode(x, reserved = TRUE)
+  sort <- encode('[{"property":"teamId","direction":"ASC"}]')
+  filter <- encode(sprintf("gameTypeId=2 and seasonId<=%s and seasonId>=%s", season, season))
+  rows <- get(sprintf("%s/team/%s?isAggregate=false&isGame=false&sort=%s&start=0&limit=50&cayenneExp=%s",
+                      NHL_STATS, report, sort, filter))$data
   teams <- get(paste0(NHL_STATS, "/team"))$data
   out <- data.table::rbindlist(rows, fill = TRUE)
   ids <- data.table::rbindlist(lapply(teams, function(t) list(teamId = t$id, team = t$triCode)))
